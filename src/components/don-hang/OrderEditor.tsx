@@ -5,14 +5,15 @@
 // không giảm thành tiền, không đổi ngày. S64: hàng bán (Kìm) không chọn thợ, không sửa giá, không nhận giảm giá.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Minus, Plus, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   cx,
   Money,
   MoneyInput,
   Note,
+  QuantityStepper,
   SegmentedControl,
   StatusChip,
   TextArea,
@@ -38,8 +39,10 @@ import {
 import { LEVEL_NOTE, lookupOf, type OrderDetail, refreshHome, useCatalog, useStaff } from '~/lib/orders'
 import { LABEL_TONE } from '~/lib/status-tone'
 import { addDays, formatIsoDate, toLocalDate } from '~/lib/time'
+import { PriceSheet, type PriceTarget } from './PriceSheet'
 import {
   CustomerPicker,
+  catalogEntries,
   DiscountSheet,
   type Entry,
   ExtraLineSheet,
@@ -48,6 +51,7 @@ import {
   ServiceChecklist,
   ServicePicker,
 } from './pickers'
+import { QuickPick } from './QuickPick'
 
 type Line = ItemInput & { key: string }
 type Draft = { customer: PickedCustomer; serviceDate: string; items: Line[]; discounts: DiscountInput[] }
@@ -104,6 +108,8 @@ export function OrderEditor(props: {
   const [sheet, setSheet] = useState<null | 'services' | 'customer' | 'discount' | 'surcharge' | 'custom'>(
     null,
   )
+  /** Món đang mở bảng số lượng, giá (S67) */
+  const [pricing, setPricing] = useState<PriceTarget | null>(null)
   const [priceEdit, setPriceEdit] = useState<Set<string>>(new Set())
   const [adjustReason, setAdjustReason] = useState('')
   const confirmedEdit = props.order?.status === 'confirmed'
@@ -123,6 +129,7 @@ export function OrderEditor(props: {
     if (!isEdit) requestId.current = crypto.randomUUID()
   }, [isEdit])
 
+  const entries = useMemo(() => catalogEntries(catalog.data), [catalog.data])
   const lookup = useMemo(() => lookupOf(catalog.data), [catalog.data])
   const computed = useMemo(
     () => computeOrder({ items: draft.items, discounts: draft.discounts }, lookup),
@@ -142,19 +149,7 @@ export function OrderEditor(props: {
   const inlinePicker = props.order?.status === 'in_progress'
   // Linh, Nhung hay lên đơn hộ, lịch nhiều khách có nhiều thợ: luôn thấy đủ thợ để hoa hồng vào đúng người (S52)
   const compactStaff = !can('order.confirm') && (props.order?.appointment?.guestCount ?? 1) <= 1
-  const pickerRef = useRef<HTMLDivElement>(null)
-  // Thêm, bỏ dòng làm danh sách dịch vụ trượt; bù cuộn để dòng vừa chạm đứng yên dưới ngón tay
-  const anchorTop = useRef<number | null>(null)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chạy sau mỗi lần số dòng đổi
-  useLayoutEffect(() => {
-    const el = pickerRef.current
-    if (el && anchorTop.current != null)
-      window.scrollBy(0, el.getBoundingClientRect().top - anchorTop.current)
-    anchorTop.current = null
-  }, [draft.items.length])
-  const holdPicker = () => {
-    anchorTop.current = pickerRef.current?.getBoundingClientRect().top ?? null
-  }
+  const linesRef = useRef<HTMLElement>(null)
 
   const setItems = (fn: (items: Line[]) => Line[]) => setDraft((d) => ({ ...d, items: fn(d.items) }))
   const patchLine = (key: string, patch: Partial<ItemInput>) =>
@@ -199,13 +194,31 @@ export function OrderEditor(props: {
     return sameStaff && noDiscount
   }
 
+  /** Mở bảng số lượng, giá. Có `line` là sửa dòng đó, không thêm dòng thứ hai. */
+  function askPrice(e: Entry, line?: Line) {
+    const s = lookup.service(e.id)
+    if (!s) return
+    setPricing({
+      id: s.id,
+      name: s.name,
+      unit: s.unit,
+      min: s.priceMin,
+      max: s.priceMax,
+      retail: s.isRetail,
+      line:
+        line?.type === 'service'
+          ? { key: line.key, quantity: line.quantity, unitPrice: line.unitPrice ?? null }
+          : undefined,
+    })
+  }
+
   function toggleEntry(e: Entry) {
     const lines = draft.items.flatMap((l, i) => (entryOf(l) === e.key ? [{ l, i }] : []))
-    holdPicker()
-    if (lines.length === 0) return addPicked([{ kind: e.kind, id: e.id }])
     const only = lines.length === 1 ? lines[0] : undefined
+    if (e.ask && lines.length <= 1) return askPrice(e, only?.l)
+    if (lines.length === 0) return addPicked([{ kind: e.kind, id: e.id }])
     if (only && pristine(only.l, only.i)) return removeLine(only.i)
-    anchorTop.current = null
+    if (lines.length > 1) return toast(`${e.name} có ${lines.length} dòng. Sửa ở phần Trong đơn.`, 'error')
     toast('Dòng này đã sửa. Bỏ bằng nút X trên dòng.', 'error')
   }
 
@@ -301,6 +314,18 @@ export function OrderEditor(props: {
   )
   const belowOld =
     keepTotal && computed.errors.length === 0 && computed.netAmount < (props.order?.netAmount ?? 0)
+  // Dòng tóm tắt trên thanh nút (S67): có món mà còn lỗi thì nói lỗi, để biết vì sao nút tắt
+  const problem = draft.items.length > 0 ? (computed.errors[0] ?? computed.doneProblems[0]) : undefined
+  const summary =
+    draft.items.length === 0
+      ? 'Chưa có món nào'
+      : `${draft.items.length} món: ${draft.items
+          .map((l, i) => {
+            const c = computed.items[i]
+            const many = l.type === 'service' && c && c.unit !== 'lần' ? ` × ${l.quantity} ${c.unit}` : ''
+            return `${lineNames[i]}${many}`
+          })
+          .join(', ')}`
   const awaiting = props.order?.status === 'awaiting_confirmation'
   const levelNote = LEVEL_NOTE[computed.requiredLevel]
   const selfApproves = levelNote && levelAtLeast(myLevel, computed.requiredLevel)
@@ -381,11 +406,33 @@ export function OrderEditor(props: {
         )}
       </div>
 
+      {inlinePicker ? (
+        <>
+          <section className="flex flex-col gap-2">
+            <h2 className="overline m-0 px-4 text-ink-muted">Hay dùng</h2>
+            <QuickPick entries={entries} counts={pickedCounts} disabled={!staff.data} onPick={toggleEntry} />
+          </section>
+          <section className="flex flex-col gap-2" aria-label="Tìm dịch vụ">
+            <ServiceChecklist
+              catalog={catalog.data}
+              counts={pickedCounts}
+              disabled={!staff.data}
+              onToggle={toggleEntry}
+              onAddAgain={(e) => (e.ask ? askPrice(e) : addPicked([{ kind: e.kind, id: e.id }]))}
+            />
+            <div className="grid grid-cols-2 gap-2 px-4">
+              <Button onClick={() => setSheet('surcharge')}>Phụ thu</Button>
+              <Button onClick={() => setSheet('custom')}>Khác</Button>
+            </div>
+          </section>
+        </>
+      ) : null}
+
       {/* Dòng đơn */}
-      <section className="flex flex-col gap-2">
-        <h2 className="overline m-0 px-4 text-ink-muted">Dịch vụ</h2>
+      <section ref={linesRef} className="lo-order-lines flex flex-col gap-2">
+        <h2 className="overline m-0 px-4 text-ink-muted">{inlinePicker ? 'Trong đơn' : 'Dịch vụ'}</h2>
         {!catalog.data ? <p className="body m-0 px-4 text-ink-muted">Đang tải danh mục…</p> : null}
-        {draft.items.length === 0 && catalog.data && !inlinePicker ? (
+        {draft.items.length === 0 && catalog.data ? (
           <p className="body m-0 px-4 text-ink-muted">Chưa có dịch vụ.</p>
         ) : null}
         {draft.items.map((line, i) => (
@@ -405,29 +452,15 @@ export function OrderEditor(props: {
             onRemove={() => removeLine(i)}
           />
         ))}
-        {inlinePicker ? (
-          <div ref={pickerRef}>
-            <ServiceChecklist
-              catalog={catalog.data}
-              counts={pickedCounts}
-              disabled={!staff.data}
-              onToggle={toggleEntry}
-              onAddAgain={(e) => {
-                holdPicker()
-                addPicked([{ kind: e.kind, id: e.id }])
-              }}
-            />
-          </div>
-        ) : null}
-        <div className={cx('grid gap-2 px-4', inlinePicker ? 'grid-cols-2' : 'grid-cols-[2fr_1fr_1fr]')}>
-          {inlinePicker ? null : (
+        {inlinePicker ? null : (
+          <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 px-4">
             <Button variant="primary" icon="plus" onClick={() => setSheet('services')}>
               Thêm dịch vụ
             </Button>
-          )}
-          <Button onClick={() => setSheet('surcharge')}>Phụ thu</Button>
-          <Button onClick={() => setSheet('custom')}>Khác</Button>
-        </div>
+            <Button onClick={() => setSheet('surcharge')}>Phụ thu</Button>
+            <Button onClick={() => setSheet('custom')}>Khác</Button>
+          </div>
+        )}
       </section>
 
       {/* Giảm giá */}
@@ -557,7 +590,17 @@ export function OrderEditor(props: {
         {error ? <Note tone="danger">{error}</Note> : null}
       </div>
 
-      <div className="lo-actionbar">
+      <div className={cx('lo-actionbar', inlinePicker && 'has-note')}>
+        {inlinePicker ? (
+          <button
+            type="button"
+            className={cx('lo-actionbar-note caption', problem ? 'text-danger' : 'text-ink-muted')}
+            disabled={draft.items.length === 0}
+            onClick={() => linesRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+          >
+            {problem ?? summary}
+          </button>
+        ) : null}
         {isEdit && props.onCancel ? (
           <Button block disabled={!!busy} onClick={props.onCancel}>
             Không lưu
@@ -582,7 +625,7 @@ export function OrderEditor(props: {
             }
             onClick={() => void save(true)}
           >
-            Làm xong
+            Làm xong{computed.netAmount > 0 ? ` · ${formatVND(computed.netAmount)}` : ''}
           </Button>
         ) : null}
       </div>
@@ -592,6 +635,28 @@ export function OrderEditor(props: {
         catalog={catalog.data}
         onClose={() => setSheet(null)}
         onAdd={addPicked}
+      />
+      <PriceSheet
+        target={pricing}
+        onClose={() => setPricing(null)}
+        onSave={(x) => {
+          if (pricing?.line) patchLine(pricing.line.key, x)
+          else if (pricing)
+            setItems((items) => [
+              ...items,
+              {
+                key: newKey(),
+                type: 'service',
+                serviceId: pricing.id,
+                ...x,
+                staff: staffFor({ kind: 'service', id: pricing.id }),
+              },
+            ])
+        }}
+        onRemove={() => {
+          const i = draft.items.findIndex((l) => l.key === pricing?.line?.key)
+          if (i >= 0) removeLine(i)
+        }}
       />
       <CustomerPicker
         open={sheet === 'customer'}
@@ -697,31 +762,12 @@ function LineCard(props: {
           {perUnit ? (
             <div className="lo-field">
               <span className="lo-field-label label">Số {c.unit}</span>
-              <div className="lo-stepper">
-                <button
-                  type="button"
-                  aria-label="Bớt"
-                  onClick={() => props.onPatch({ quantity: Math.max(1, line.quantity - 1) })}
-                >
-                  <Minus size={18} strokeWidth={1.7} className="mx-auto" aria-hidden="true" />
-                </button>
-                <input
-                  inputMode="numeric"
-                  aria-label={`Số ${c.unit}`}
-                  value={line.quantity}
-                  onChange={(e) => {
-                    const n = Number(e.target.value.replace(/[^\d]/g, '').slice(0, 2))
-                    props.onPatch({ quantity: Math.min(MAX_QUANTITY, Math.max(1, n || 1)) })
-                  }}
-                />
-                <button
-                  type="button"
-                  aria-label="Thêm"
-                  onClick={() => props.onPatch({ quantity: Math.min(MAX_QUANTITY, line.quantity + 1) })}
-                >
-                  <Plus size={18} strokeWidth={1.7} className="mx-auto" aria-hidden="true" />
-                </button>
-              </div>
+              <QuantityStepper
+                unit={c.unit}
+                value={line.quantity}
+                max={MAX_QUANTITY}
+                onChange={(quantity) => props.onPatch({ quantity })}
+              />
             </div>
           ) : null}
           {retail ? (

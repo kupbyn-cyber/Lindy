@@ -8,6 +8,7 @@ export type IconName =
   | 'user'
   | 'more'
   | 'plus'
+  | 'minus'
   | 'check'
   | 'chevron-right'
   | 'chevron-left'
@@ -37,6 +38,7 @@ const ICONS: Record<IconName, ReactElement[]> = {
   ],
   more: DOTS,
   plus: [<path key="a" d="M12 5v14M5 12h14" />],
+  minus: [<path key="a" d="M5 12h14" />],
   check: [<path key="a" d="M5 12.5l4.5 4.5L19 7.5" />],
   'chevron-right': [<path key="a" d="M9 5l7 7-7 7" />],
   'chevron-left': [<path key="a" d="M15 5l-7 7 7 7" />],

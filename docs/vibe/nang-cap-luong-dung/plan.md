@@ -47,7 +47,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Test: thợ chỉ được đếm trên đơn mình đọc được; món ngừng bán, hàng bán không có trong kết quả; đơn huỷ không tính; `counts` khớp số dòng khi gọi `listOrders` với từng `filter`. Chỉ tính khi truyền `withCounts` (route của màn danh sách); công cụ MCP `lindy_list_orders` không đổi.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 2a — Lên đơn 1A: Hay dùng, thứ tự màn, tổng tiền trên nút
+### ☑ Gói 2a — Lên đơn 1A: Hay dùng, thứ tự màn, tổng tiền trên nút
 - Mục tiêu: từ đơn trống, thêm combo bán chạy bằng một chạm, luôn thấy tổng tiền.
 - File: tạo `src/lib/extras.ts` (hằng `EXTRA_CATEGORY`, `isExtraCategory` so không dấu, bỏ hoa thường, khoảng trắng; `amountSteps`), `src/lib/popular.ts`, `tests/unit/popular.test.ts`, `src/components/don-hang/QuickPick.tsx`, `src/components/don-hang/PriceSheet.tsx` · sửa `src/components/don-hang/OrderEditor.tsx`, `src/components/don-hang/pickers.tsx`, `src/styles/components.css`
 - Các bước:
@@ -201,3 +201,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:26 · ☑ Gói 1
 - 26/12 00:27 · ☑ Gói 5 · chạy thật cùng gói 2a
 - 26/12 00:29 · ☑ Gói 6
+- 26/12 00:34 · ☑ Gói 2a · chạy thật luôn hộp thu của gói 5: đạt

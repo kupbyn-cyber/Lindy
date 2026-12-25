@@ -21,6 +21,9 @@ export type Entry = {
   category: string
   price: string
   sub?: string
+  /** Giá khoảng hoặc tính theo ngón, hình, cái: chạm là mở bảng số lượng, giá (S67) */
+  ask?: boolean
+  isRetail?: boolean
 }
 
 function priceText(min: number, max: number, unit: string) {
@@ -41,6 +44,8 @@ export function catalogEntries(cat: Catalog | undefined): Entry[] {
         name: s.name,
         category: s.category,
         price: priceText(s.priceMin, s.priceMax, s.unit),
+        ask: s.priceMin !== s.priceMax || s.unit !== 'lần',
+        isRetail: s.isRetail,
       })),
     ...cat.combos
       .filter((c) => c.isActive)
@@ -56,7 +61,7 @@ export function catalogEntries(cat: Catalog | undefined): Entry[] {
   ]
 }
 
-/** Chọn dịch vụ ngay trong màn đơn (S52): chạm là thêm, nhóm đầu mở sẵn, tìm được không dấu (C09). */
+/** Tìm và chọn trong toàn bộ danh mục ngay ở màn đơn (S52, S67): danh sách đóng sẵn, gõ là hiện kết quả (C09). */
 export function ServiceChecklist(props: {
   catalog: Catalog | undefined
   /** Số dòng đang có trên đơn của mỗi mục */
@@ -66,6 +71,7 @@ export function ServiceChecklist(props: {
   onAddAgain: (e: Entry) => void
 }) {
   const [q, setQ] = useState('')
+  const [all, setAll] = useState(false)
   const entries = useMemo(() => catalogEntries(props.catalog), [props.catalog])
   const names = [...new Set(entries.map((e) => e.category))]
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set())
@@ -74,7 +80,9 @@ export function ServiceChecklist(props: {
   const shown = q.trim() ? searchCatalog(entries, q) : entries
   const groups = q.trim()
     ? [{ name: 'Kết quả', items: shown }]
-    : names.map((name) => ({ name, items: entries.filter((e) => e.category === name) }))
+    : !all
+      ? []
+      : names.map((name) => ({ name, items: entries.filter((e) => e.category === name) }))
 
   function toggleGroup(name: string) {
     setOpenGroups((old) => {
@@ -113,6 +121,20 @@ export function ServiceChecklist(props: {
         <p className="body m-0 px-4 text-ink-muted">Không thấy dịch vụ nào. Dùng nút Khác để nhập tay.</p>
       ) : null}
       <div className="border-t border-line">
+        {q.trim() || !props.catalog ? null : (
+          <button
+            type="button"
+            className="lo-row lo-row-action"
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+          >
+            <span className="body-strong">Tất cả dịch vụ</span>
+            <span className="flex items-center gap-2">
+              <span className="body text-ink-muted">{entries.length}</span>
+              <Icon name="chevron-right" size={20} className={cx('text-ink-muted', all && 'rotate-90')} />
+            </span>
+          </button>
+        )}
         {groups.map((g) => {
           if (g.items.length === 0) return null
           const open = !!q.trim() || isOpen(g.name)

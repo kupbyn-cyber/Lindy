@@ -13,6 +13,9 @@ body {
 body:has(.lo-actionbar) {
   --lo-actionbar-h: 69px;
 }
+body:has(.lo-actionbar.has-note) {
+  --lo-actionbar-h: 97px;
+}
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -721,6 +724,64 @@ select.lo-input {
   border-top: 1px solid var(--line);
 }
 
+/* Màn lên đơn: thêm dòng tóm tắt món trên hàng nút (S67) */
+.lo-actionbar.has-note {
+  flex-wrap: wrap;
+  padding-top: var(--space-1);
+}
+.lo-actionbar.has-note > .lo-btn {
+  flex: 1 1 0;
+  width: auto;
+}
+.lo-actionbar.has-note > .lo-btn-primary {
+  flex: 2 1 auto;
+}
+.lo-actionbar-note {
+  position: relative;
+  flex: 0 0 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.lo-actionbar-note:disabled {
+  cursor: default;
+}
+.lo-order-lines {
+  scroll-margin-top: 72px;
+}
+
+/* Ô chọn món một chạm (S67) */
+.lo-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 62px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lo-pick.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.lo-pick:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
 /* Tăng giảm số lượng (ngón, hình, cái) */
 .lo-stepper {
   display: inline-flex;
@@ -789,6 +850,7 @@ select.lo-input {
 .lo-seg-item:focus-visible,
 .lo-row-action:focus-visible,
 .lo-toggle:focus-visible,
+.lo-pick:focus-visible,
 .lo-stepper button:focus-visible,
 .lo-input:focus-visible,
 .lo-input:focus,

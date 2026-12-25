@@ -331,6 +331,32 @@ export function MoneyInput(
 
 // ---------------------------------------------------------------- Note (dòng thông tin/cảnh báo không chặn)
 
+/** Tăng giảm số lượng (ngón, hình, cái); gõ số được. */
+export function QuantityStepper(props: {
+  unit: string
+  value: number
+  max: number
+  onChange: (n: number) => void
+}) {
+  const set = (n: number) => props.onChange(Math.min(props.max, Math.max(1, n)))
+  return (
+    <div className="lo-stepper">
+      <button type="button" aria-label="Bớt" onClick={() => set(props.value - 1)}>
+        <Icon name="minus" size={18} className="mx-auto" />
+      </button>
+      <input
+        inputMode="numeric"
+        aria-label={`Số ${props.unit}`}
+        value={props.value}
+        onChange={(e) => set(Number(e.target.value.replace(/[^\d]/g, '').slice(0, 2)) || 1)}
+      />
+      <button type="button" aria-label="Thêm" onClick={() => set(props.value + 1)}>
+        <Icon name="plus" size={18} className="mx-auto" />
+      </button>
+    </div>
+  )
+}
+
 export function Note(props: {
   tone?: 'info' | 'warning' | 'danger'
   children: ReactNode
