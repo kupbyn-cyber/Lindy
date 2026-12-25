@@ -28,6 +28,7 @@ export const Route = createFileRoute('/api/orders/')({
               staffId: sp.get('staffId') ?? undefined,
               method: (method as 'cash' | 'transfer' | null) ?? undefined,
               review: sp.get('review') === '1',
+              withCounts: true,
             }),
           )
         }),

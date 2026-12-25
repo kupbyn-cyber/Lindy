@@ -11,7 +11,7 @@
 Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm hai thứ chỉ đọc: danh sách món hay dùng 30 ngày và số đếm theo trạng thái ở danh sách đơn. Không có migration, không đổi quyền, không đổi cách tính tiền. Ngày âm tính bằng hàm thuần trong `src/lib/lunar.ts`. Chốt quỹ ẩn bằng một công tắc trong `src/lib/features.ts`, API và dữ liệu giữ nguyên để bật lại được.
 
 ## Quyết định kỹ thuật
-- Món làm thêm **không thêm bảng, không migration**: nếu danh mục có nhóm tên "Làm thêm" thì các nút lấy đúng từ nhóm đó (Linh thêm, sửa, đặt khoảng giá ở Thêm → Danh mục dịch vụ, có lịch sử giá, báo cáo sạch, không bị gắn nhãn nhập tay). Chưa có nhóm đó thì dùng danh sách tên mặc định trong code: tên nào khớp món đang có trong danh mục (Đá → Đá các loại, Sticker, Charm, Phá móng → Phá móng cũ, Vẽ → Vẽ cơ bản; so không dấu, không phân biệt hoa thường) thì chọn Từng ngón tạo dòng `service` đúng món, giữ khoảng giá; chọn Cả bộ, hoặc món không có trong danh mục, lưu thành dòng "Khác" (`type: 'custom'`) với tên thống nhất. (giả định)
+- Món làm thêm **không thêm bảng, không migration**: nếu danh mục có nhóm tên "Làm thêm" thì các nút lấy đúng từ nhóm đó (Linh thêm, sửa, đặt khoảng giá ở Thêm → Danh mục dịch vụ, có lịch sử giá, báo cáo sạch, không bị gắn nhãn nhập tay). Chưa có nhóm đó thì dùng danh sách tên mặc định trong code: tên nào khớp món đang có trong danh mục (Đá → Đá các loại, Sticker, Charm, Phá móng → Phá móng cũ, Vẽ → Vẽ cơ bản; so không dấu, không phân biệt hoa thường) thì món đơn vị khác `lần` chọn Từng ngón, Từng cái, Từng hình thì tạo dòng `service` đúng món, giữ khoảng giá; chọn Cả bộ, hoặc món không có trong danh mục, lưu thành dòng "Khác" (`type: 'custom'`) với tên thống nhất. (giả định)
 - Món hay dùng: đếm **số dòng** dịch vụ, combo trong đơn 30 ngày gần nhất mà người xem đọc được theo quyền hiện có (thợ: đơn của mình, K09). Luôn giữ chỗ cho ít nhất 2 combo (theo món hay dùng trước, thiếu thì theo danh mục, combo 139k và 99k đều có mặt khi chưa có số liệu). Chưa đủ 8 thì bù combo rồi dịch vụ theo thứ tự danh mục. Bỏ hàng bán và nhóm "Làm thêm". (giả định)
 - Món giá khoảng hoặc tính theo đơn vị khác `lần`: chạm là mở bảng chọn số lượng, giá, không tự thêm 1 đơn vị giá thấp nhất. Món giá cố định theo `lần` và combo: chạm là thêm ngay.
 - Chỉ đơn **Đang làm** có bố cục mới (giữ luật S52: đơn đã Làm xong một chạm là đổi tiền nên vẫn dùng bảng chọn). (theo code hiện tại)
@@ -44,7 +44,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   4. `src/lib/orders.ts`: thêm `counts` vào `OrderList`, hook `usePopular()` (`queryKey: ['catalog', 'popular']`, `staleTime` 10 phút).
 - Xong khi:
   - build + lint pass
-  - Test: thợ chỉ được đếm trên đơn mình đọc được; món ngừng bán, hàng bán không có trong kết quả; đơn huỷ không tính; `counts` khớp số dòng khi gọi `listOrders` với từng `filter`.
+  - Test: thợ chỉ được đếm trên đơn mình đọc được; món ngừng bán, hàng bán không có trong kết quả; đơn huỷ không tính; `counts` khớp số dòng khi gọi `listOrders` với từng `filter`. Chỉ tính khi truyền `withCounts` (route của màn danh sách); công cụ MCP `lindy_list_orders` không đổi.
 - Dừng hỏi anh: Không
 
 ### ☐ Gói 2a — Lên đơn 1A: Hay dùng, thứ tự màn, tổng tiền trên nút
@@ -54,11 +54,13 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   1. `src/lib/popular.ts`: hàm thuần `pickPopular(entries, popularKeys, n = 8)`: lấy theo thứ tự hay dùng, giữ chỗ ít nhất 2 combo, thiếu thì bù combo rồi dịch vụ, bỏ nhóm "Làm thêm", hàng bán.
   2. `QuickPick.tsx`: lưới 2 cột ô chạm (tên, giá, dấu tích khi đã chọn), `aria-pressed`, cao ≥ 60px, dùng token sẵn có. Tắt khi chưa có danh sách thợ. Giữ khung chờ tới khi hook hay dùng xong hoặc lỗi rồi mới hiện, để ô không đổi chỗ dưới ngón tay; thứ tự không đổi trong lúc màn đang mở.
   3. Món giá cố định theo `lần`, combo: gọi `toggleEntry` có sẵn (giữ luật dòng đã sửa thì bỏ bằng X). Món giá khoảng hoặc đơn vị khác `lần`: mở `PriceSheet` (số lượng nếu có đơn vị, mức giá trong khoảng luôn gồm giá thấp nhất và cao nhất, Số khác), bấm Thêm mới tạo dòng. Danh sách "Tất cả dịch vụ" dùng cùng cách.
+     - Hàng bán (`isRetail`, Kìm): bảng chỉ có số lượng, `unitPrice` là `null`, không gán thợ (S64). Mọi dòng thêm từ bảng đi qua `staffFor`.
+     - Món đã có đúng một dòng: chạm lại mở bảng với số lượng, giá đang có, nút "Cập nhật" và "Bỏ món", không thêm dòng thứ hai. Muốn thêm dòng nữa thì dùng nút + ở "Tất cả dịch vụ". Có từ hai dòng: báo sửa ở "Trong đơn".
   4. Thứ tự màn với đơn Đang làm: khối khách, ngày (chưa đổi ở gói này) → Hay dùng → ô tìm và "Tất cả dịch vụ" (đóng sẵn; gõ tìm thì hiện kết quả ngay) → Phụ thu, Khác → "Trong đơn" (các `LineCard`) → Giảm giá → Tổng. Vì dòng đơn nằm dưới danh sách chọn nên bỏ phần bù cuộn (`anchorTop`, `holdPicker`, `useLayoutEffect`). Đơn khác trạng thái giữ thứ tự cũ.
   5. Thanh nút: dòng tóm tắt "N món: tên × số lượng đơn vị, tên…" chạm vào thì cuộn tới "Trong đơn"; nút chính "Làm xong · <tổng>". Đơn chưa có món: "Làm xong" tắt như cũ. Có món mà còn lỗi hoặc thiếu (`errors`, `doneProblems`) thì dòng tóm tắt ghi lỗi đầu tiên để biết vì sao nút tắt. Khai báo `--lo-actionbar-h` lớn hơn khi có dòng tóm tắt.
 - Xong khi:
   - build + lint pass, `tests/unit/popular.test.ts` pass (có ca: 8 món hay dùng toàn dịch vụ lẻ vẫn còn 2 combo; chưa có số liệu vẫn có combo 139k)
-  - Chạy thật bằng Playwright khổ 390×844, tài khoản thợ: đơn trống, không cuộn, chạm "Combo móng thật 139k" → nút hiện "Làm xong · 139.000đ"; bấm Làm xong thì mở hộp Ghi tiền thu như cũ. Chạm "Mắt mèo" → bảng số ngón, giá; thêm 10 ngón → tóm tắt ghi "Mắt mèo × 10 ngón".
+  - Chạy thật bằng Playwright khổ 390×844, tài khoản thợ: đơn trống, không cuộn, chạm "Combo móng thật 139k" → nút hiện "Làm xong · 139.000đ"; bấm Làm xong thì mở hộp Ghi tiền thu như cũ. Chạm "Mắt mèo" → bảng số ngón, giá; thêm 10 ngón → tóm tắt ghi "Mắt mèo × 10 ngón"; chạm lại → Bỏ món thì hết dòng. Thêm Kìm × 2 rồi Lưu được.
 - Dừng hỏi anh: Không
 
 ### ☐ Gói 2b — Đầu màn đơn một dòng, thợ mặc định
@@ -67,7 +69,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 - Các bước:
   1. Khối đầu màn thành một thẻ một dòng "Khách · Ngày · Thợ" với nút Đổi mở khối sửa ngay bên dưới (chọn khách, ngày, thợ). Khách, ngày giữ nguyên luật cũ (`keepTotal`, `canPickAnyDate`).
   2. Thợ mặc định: state chỉ lưu lựa chọn tay (`null` là theo người đang lên đơn), tính lại mỗi lần vẽ vì danh sách thợ về sau. Đổi thợ mặc định **chỉ áp cho món thêm sau**; món đã có không đổi. Khi có dòng mang thợ khác thì hiện nút "Áp <tên> cho N món đã chọn", bấm mới đổi các dòng một thợ, chưa chia tiền.
-  3. Lưu thợ mặc định lúc thêm theo `key` của dòng để `pristine()` so đúng: chạm lại ô món để bỏ vẫn được sau khi đã đổi thợ mặc định.
+  3. Lưu thợ mặc định lúc thêm theo `key` của dòng để `pristine()` so đúng: chạm lại ô món để bỏ vẫn được sau khi đã đổi thợ mặc định. Dòng nạp từ server (mở lại đơn) không có bản ghi theo `key` thì so với người đang lên đơn như cũ.
   4. Người có `order.confirm` hoặc lịch nhiều khách (`!compactStaff`): hàng chọn thợ **luôn hiện**, không nằm sau nút Đổi. Dòng tóm tắt của thanh nút không đổi.
 - Xong khi:
   - build + lint pass, `tests/unit/line-staff.test.ts` pass
@@ -80,11 +82,11 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 - Các bước:
   1. `src/lib/extras.ts`: danh sách tên mặc định (Đá, Sao, Sticker, Nhũ, Fen nhũ, Úp, Phá móng, Chấm bi, Vẽ, Charm, Xà cừ) kèm tên món danh mục tương ứng nếu có; `extraItems(catalog)` trả món của nhóm "Làm thêm" còn bán, không có thì trả danh sách mặc định đã khớp danh mục; `amountSteps(min, max)` trả các mức nằm trong khoảng, luôn gồm giá thấp nhất và cao nhất; không có khoảng thì 10, 20, 30, 40, 50, 70, 100 nghìn; mức theo ngón 5, 10, 15, 20, 30 nghìn.
   2. Hàng nút "Làm thêm" dưới Hay dùng, cuối hàng là "Khác…" mở `ExtraLineSheet` loại `custom` có sẵn. Nút "Phụ thu" giữ nguyên cho đơn Đang làm.
-  3. `PriceSheet` nhận thêm món làm thêm, có chọn Cả bộ / Từng ngón (từng ngón: số ngón × giá mỗi ngón). Kết quả: khớp món danh mục đơn vị ngón và chọn Từng ngón → dòng `service` có số lượng; món nhóm "Làm thêm" đơn vị `lần` → dòng `service` với tổng tiền ghi vào `unitPrice`, tổng thấp hơn giá thấp nhất thì báo và không cho thêm; món danh mục đơn vị `lần` khớp tên (Phá móng cũ) → dòng `service`; còn lại → dòng `custom` đúng tên, tổng tiền.
+  3. `PriceSheet` nhận thêm món làm thêm, có chọn Cả bộ / Từng <đơn vị> (ngón, cái, hình; số lượng × giá mỗi đơn vị). Kết quả: khớp món danh mục đơn vị khác `lần` và chọn Từng <đơn vị> → dòng `service` có số lượng; món nhóm "Làm thêm" đơn vị `lần` → dòng `service` với tổng tiền ghi vào `unitPrice`, tổng thấp hơn giá thấp nhất thì báo và không cho thêm; món danh mục đơn vị `lần` khớp tên (Phá móng cũ) → dòng `service`; còn lại → dòng `custom` đúng tên, tổng tiền.
   4. Nút món đã có trong đơn hiện trạng thái đã chọn kèm số dòng; chạm tiếp là mở bảng để thêm dòng nữa. Bỏ dòng bằng X ở "Trong đơn".
   5. Đơn không ở trạng thái Đang làm: giữ nút Phụ thu, Khác như cũ.
 - Xong khi:
-  - build + lint pass, `tests/unit/extras.test.ts` pass (có ca khoảng 4.000–8.000đ và giá cố định)
+  - build + lint pass, `tests/unit/extras.test.ts` pass (có ca khoảng 4.000–8.000đ, giá cố định, Charm × 3 cái ra dòng `service`)
   - Chạy thật: chạm Đá → 30k → Thêm: có dòng "Đá" 30.000đ, tổng cộng đúng, không gõ phím; lưu lại đọc từ API thấy `type: 'custom'`, tên "Đá". Sticker từng ngón 5 ngón → dòng `service` Sticker số lượng 5. Tạo dịch vụ nhóm "Làm thêm" ở danh mục thì nút lấy từ danh mục và mức tiền nằm trong khoảng giá.
 - Dừng hỏi anh: Không
 
@@ -106,7 +108,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 - Các bước:
   1. `OrderView`: `method` cho phép `null`; ba chỗ đang `setMethod('transfer')` (mở hộp thu, sau Xác nhận bill, sau Làm xong) đổi thành `null`; hoàn tiền giữ mặc định tiền mặt. Hộp thu: chưa chọn thì hiện "Khách trả bằng gì?" và nút Lưu tắt; chọn Chuyển khoản mới hiện QR. `run('payment')` cũng từ chối khi `method` null.
   2. Thẻ trả tip cũ (`TipsCard` trong `chot-ngay.tsx`) tách ra `src/components/tien/TipsCard.tsx`, dùng thêm ở Sổ tiền (tự ẩn khi hết tip); việc "Tip giữ hộ chưa trả thợ" trong Cần xử lý dẫn sang Sổ tiền. Nhờ vậy ẩn Chốt quỹ không mất chỗ trả tip.
-  3. `CASH_CLOSE_ENABLED: boolean = false` trong `features.ts`. Dùng để ẩn: mục Chốt quỹ ở Thêm, nút Chốt quỹ ở Sổ tiền, thẻ Chốt quỹ ở Báo cáo ngày (giữ phần tip nếu còn tip), link ở Cần xem lại, ô Tiền trong quỹ và khung chờ của nó, dòng "Chưa chốt quỹ", việc "Chưa chốt quỹ" trong Cần xử lý ở Tổng quan. **Giữ** mục Sổ tiền (nơi nhập tài khoản để hiện QR). Màn `/them/chot-ngay`, API, quyền giữ nguyên.
+  3. `CASH_CLOSE_ENABLED: boolean = false` trong `features.ts`. Dùng để ẩn: mục Chốt quỹ ở Thêm, nút Chốt quỹ ở Sổ tiền, thẻ Chốt quỹ ở Báo cáo ngày (giữ phần tip nếu còn tip), link ở Cần xem lại, các ô tiền quỹ ở Tổng quan (cả ô "Chưa mở sổ" lẫn ô số dư từng tài khoản) và khung chờ của chúng, dòng "Chưa chốt quỹ", việc "Chưa chốt quỹ" trong Cần xử lý ở Tổng quan. **Giữ** mục Sổ tiền (nơi nhập tài khoản để hiện QR). Màn `/them/chot-ngay`, API, quyền giữ nguyên.
 - Xong khi:
   - build + lint pass; `grep -rn "chot-ngay" src/routes src/components` chỉ còn file màn đó và các chỗ nằm sau công tắc
   - Chạy thật: Làm xong → hộp thu mở, nút Lưu tắt; chạm Tiền mặt → lưu được, đơn ghi "Tiền mặt"; chạm Chuyển khoản → hiện QR (khi có tài khoản).
@@ -127,15 +129,15 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 
 ### ☐ Gói 7 — Tổng quan của chủ; nhắc Ra ca
 - Mục tiêu: Linh, Nhung mở app thấy doanh thu rồi việc cần làm; mọi người được nhắc Ra ca cuối ngày.
-- File: sửa `src/routes/_app/index.tsx`, `src/components/cong/AttendanceCard.tsx`, `src/components/lich/TodaySummary.tsx`
+- File: sửa `src/routes/_app/index.tsx`, `src/components/cong/AttendanceCard.tsx`, `src/components/lich/TodaySummary.tsx`, `src/components/lich/AttentionPanel.tsx`
 - Các bước:
   1. Người có `revenue.read_branch`, đang xem Toàn quán: thứ tự Doanh thu hôm nay (giữ Số khách, Đã thu, Còn nợ theo S14; doanh thu tháng thành dòng phụ trong cùng thẻ) → Cần xử lý → Chấm công → Sắp tới → biểu đồ → phần còn lại như cũ. Giữ ô chuyển Toàn quán · Cá nhân và cách tải trước số tiền của S66. Xem Cá nhân và tài khoản thợ: giữ bố cục cũ.
-  2. Cần xử lý cho người xem toàn quán: mở sẵn, mỗi việc một dòng có link; việc của lịch gộp mỗi loại một dòng, chạm là mở danh sách từng lịch ngay tại chỗ như đang có; quá 4 dòng thì "Xem thêm N việc". Phần này tải sau (S66) nên có khung chờ giữ chỗ; không có việc thì ghi "Không có việc cần xử lý." để các thẻ dưới không nhảy. Thợ giữ thẻ thu gọn như cũ.
+  2. Cần xử lý cho người xem toàn quán: mở sẵn, mỗi việc một dòng có link; việc của lịch gộp mỗi loại một dòng, chạm là mở danh sách từng lịch ngay tại chỗ như đang có; quá 4 dòng thì "Xem thêm N việc". Tách phần dựng nhóm của `AttentionPanel` thành hàm dùng chung, chế độ `compact` ở Lịch Ngày giữ nguyên. Phần này tải sau (S66) nên có khung chờ giữ chỗ; không có việc thì ghi "Không có việc cần xử lý." để các thẻ dưới không nhảy. Thợ giữ thẻ thu gọn như cũ.
   3. `TodaySummary` thêm chế độ `next`: tối đa 3 lịch hôm nay chưa kết thúc, chưa xong; hết thì "Hôm nay không còn lịch.".
   4. `AttendanceCard` thêm trạng thái muộn: đã vào ca, chưa ra ca, còn ≤ 30 phút đến giờ đóng cửa hoặc đã qua (theo `useBookingSettings().closeTime`, giờ Việt Nam, cập nhật mỗi phút) → thẻ nền cảnh báo "<giờ> rồi, bạn chưa ra ca", nút Ra ca là nút chính, thẻ đưa lên đầu trang cho mọi vai trò. Vẫn hỏi lại khi Ra ca (S48).
 - Xong khi:
   - build + lint pass
-  - Chạy thật với giờ giả 20:45: thợ đã vào ca thấy nhắc trên cùng; đã ra ca hoặc chưa vào ca thì không. Linh thấy Cần xử lý trong màn hình đầu (390×844).
+  - Chạy thật với giờ giả 20:45: thợ đã vào ca thấy nhắc trên cùng; đã ra ca hoặc chưa vào ca thì không. Linh thấy Cần xử lý trong màn hình đầu (390×844). Đầu màn Lịch Ngày không đổi.
 - Dừng hỏi anh: Không
 
 ### ☐ Gói 8 — Danh sách đơn, lỗi nhỏ đợt 4/12, cột 640px
@@ -158,7 +160,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 - Các bước:
   1. S67 Hay dùng và đầu màn đơn (thay phần thứ tự của S52), S68 Làm thêm, S69 hỏi lại khi rời màn, S70 buộc chọn cách thu (thay S29), S71 ẩn Chốt quỹ, S72 ngày âm và lịch Tuần, S73 Tổng quan của chủ (thay một phần S14) và nhắc Ra ca, S74 nút lọc đơn, cột 640px.
   2. Ghi câu hỏi mở: khoảng giá món làm thêm; có gộp lịch Tuần với Danh sách không.
-  3. Ghi vào `docs/OPEN_QUESTIONS.md`: danh sách thử trên iPhone thật (vuốt quay lại khi chưa lưu, thanh nút hai dòng, QR, bàn phím), cách và ngày đo lại ba số sau 2 tuần. S68 ghi rõ: dòng chọn bằng nút mà lưu dạng nhập tay vẫn bị đếm là gõ tay và gắn cờ, cho tới khi Linh lập nhóm "Làm thêm".
+  3. Ghi vào `docs/OPEN_QUESTIONS.md`: danh sách thử trên iPhone thật (vuốt quay lại khi chưa lưu, thanh nút hai dòng, QR, bàn phím), cách và ngày đo lại ba số sau 2 tuần. S68 ghi rõ: dòng chọn bằng nút mà lưu dạng nhập tay vẫn bị đếm là gõ tay và gắn cờ, cho tới khi Linh lập nhóm "Làm thêm"; muốn chọn Cả bộ mà không bị gắn cờ thì món trong nhóm phải đặt "Tính theo" là `lần`.
   4. Chạy lint, typecheck, toàn bộ test, build, `bun scripts/scan-bundle.ts`; chụp và quét tràn ngang, chữ bị cắt ở 360, 390, 1440px, sáng và tối, 4 vai trên các màn đã sửa.
 - Xong khi:
   - build + lint pass; test không thêm lỗi mới so với hiện trạng
@@ -189,10 +191,11 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 ## Giả định
 - Nhắc Ra ca từ 30 phút trước giờ đóng cửa, chỉ trong app, không gửi thông báo đẩy.
 - Mức tiền gợi ý là số tròn phổ biến, không phải giá quán quy định; luôn có Số khác.
+- Ẩn hết số dư quỹ ở Tổng quan (không chỉ nút Chốt quỹ); số dư vẫn xem ở Sổ tiền.
 - Khi Linh tạo nhóm "Làm thêm", danh sách mặc định biến mất hoàn toàn để đúng bộ món quán muốn.
 
 ## Phản biện
-Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhận cả 14 và sửa kế hoạch; 3 lỗi đụng phạm vi (món làm thêm, lịch Tuần, số Đã thu) lấy phương án gần cái đang có nhất. Chi tiết: ./review.md
+Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhận cả 14 và sửa kế hoạch; 3 lỗi đụng phạm vi (món làm thêm, lịch Tuần, số Đã thu) lấy phương án gần cái đang có nhất. Vòng 2 (26/12/2026): 6 lỗi, không có lỗi nghiêm trọng, nhận cả 6 và sửa kế hoạch; phần `withCounts` của gói 1 đã sửa lại trong code. Chi tiết: ./review.md
 
 ## Nhật ký triển khai
 - 26/12 00:26 · ☑ Gói 1

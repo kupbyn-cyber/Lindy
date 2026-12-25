@@ -108,7 +108,7 @@ describe('S74 — số trên nút lọc đơn', () => {
     await cancelOrder(auth('linh'), off.id, off.version, 'thử huỷ')
 
     for (const k of ['linh', 'trang'] as const) {
-      const { counts } = await listOrders(auth(k), { from: day, to: day })
+      const counts = (await listOrders(auth(k), { from: day, to: day, withCounts: true })).counts!
       for (const f of [
         'all',
         'in_progress',
@@ -121,7 +121,7 @@ describe('S74 — số trên nút lọc đơn', () => {
         expect(`${k} ${f} ${counts[f]}`).toBe(`${k} ${f} ${list.items.length}`)
       }
     }
-    const linh = (await listOrders(auth('linh'), { from: day, to: day })).counts
+    const linh = (await listOrders(auth('linh'), { from: day, to: day, withCounts: true })).counts!
     expect(linh.cancelled).toBe(1)
     expect(linh.unpaid).toBe(1)
   })

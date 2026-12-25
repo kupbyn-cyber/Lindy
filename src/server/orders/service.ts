@@ -1457,6 +1457,43 @@ export type OrderListItem = {
   mine: boolean
 }
 
+/**
+ * S74: số trên nút lọc. Đang làm, Chờ xác nhận đếm mọi ngày như khi bấm vào (P41); còn lại theo khoảng ngày đang xem.
+ * Không tính từ khoá tìm, thợ, cách thu.
+ */
+async function countByFilter(
+  tx: Tx,
+  branchId: string,
+  from: string,
+  to: string,
+): Promise<Record<OrderFilter, number>> {
+  const [count] = await tx<Record<string, number>[]>`
+    select count(*) filter (where d)::int as "all",
+           count(*) filter (where status = 'in_progress')::int as in_progress,
+           count(*) filter (where status = 'awaiting_confirmation')::int as awaiting_confirmation,
+           count(*) filter (where d and status = 'confirmed')::int as confirmed,
+           count(*) filter (where d and status = 'cancelled')::int as cancelled,
+           count(*) filter (where d and status in ('awaiting_confirmation', 'confirmed') and net_amount > paid)::int
+             as unpaid
+    from (
+      select o.status, o.net_amount, o.service_date between ${from}::date and ${to}::date as d,
+             coalesce((select sum(p.amount) from payments p
+                       where p.order_id = o.id and p.voided_at is null), 0) as paid
+      from orders o
+      where o.branch_id = ${branchId}
+        and (o.service_date between ${from}::date and ${to}::date
+             or o.status in ('in_progress', 'awaiting_confirmation'))
+    ) x`
+  return {
+    all: count?.all ?? 0,
+    in_progress: count?.inProgress ?? 0,
+    awaiting_confirmation: count?.awaitingConfirmation ?? 0,
+    confirmed: count?.confirmed ?? 0,
+    unpaid: count?.unpaid ?? 0,
+    cancelled: count?.cancelled ?? 0,
+  }
+}
+
 export async function listOrders(
   auth: Auth,
   input: {
@@ -1468,6 +1505,8 @@ export async function listOrders(
     staffId?: string
     method?: 'cash' | 'transfer'
     review?: boolean
+    /** Kèm số đơn theo từng bộ lọc: chỉ màn danh sách cần */
+    withCounts?: boolean
   },
 ) {
   const branch = requireBranch(auth, input.branchId)
@@ -1520,33 +1559,7 @@ export async function listOrders(
       order by o.service_date desc, o.created_at desc
       limit ${MAX_ROWS}`
 
-    // S74: số trên nút lọc. Đang làm, Chờ xác nhận đếm mọi ngày như khi bấm vào (P41); còn lại theo khoảng ngày đang xem.
-    // Không tính từ khoá tìm, thợ, cách thu.
-    const [count] = await tx<Record<string, number>[]>`
-      select count(*) filter (where d)::int as "all",
-             count(*) filter (where status = 'in_progress')::int as in_progress,
-             count(*) filter (where status = 'awaiting_confirmation')::int as awaiting_confirmation,
-             count(*) filter (where d and status = 'confirmed')::int as confirmed,
-             count(*) filter (where d and status = 'cancelled')::int as cancelled,
-             count(*) filter (where d and status in ('awaiting_confirmation', 'confirmed') and net_amount > paid)::int
-               as unpaid
-      from (
-        select o.status, o.net_amount, o.service_date between ${from}::date and ${to}::date as d,
-               coalesce((select sum(p.amount) from payments p
-                         where p.order_id = o.id and p.voided_at is null), 0) as paid
-        from orders o
-        where o.branch_id = ${branch.id}
-          and (o.service_date between ${from}::date and ${to}::date
-               or o.status in ('in_progress', 'awaiting_confirmation'))
-      ) x`
-    const counts: Record<OrderFilter, number> = {
-      all: count?.all ?? 0,
-      in_progress: count?.inProgress ?? 0,
-      awaiting_confirmation: count?.awaitingConfirmation ?? 0,
-      confirmed: count?.confirmed ?? 0,
-      unpaid: count?.unpaid ?? 0,
-      cancelled: count?.cancelled ?? 0,
-    }
+    const counts = input.withCounts ? await countByFilter(tx, branch.id, from, to) : undefined
 
     const ids = rows.map((r) => r.id)
     const allocs = ids.length
