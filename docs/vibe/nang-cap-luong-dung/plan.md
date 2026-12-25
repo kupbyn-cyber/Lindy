@@ -63,7 +63,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật bằng Playwright khổ 390×844, tài khoản thợ: đơn trống, không cuộn, chạm "Combo móng thật 139k" → nút hiện "Làm xong · 139.000đ"; bấm Làm xong thì mở hộp Ghi tiền thu như cũ. Chạm "Mắt mèo" → bảng số ngón, giá; thêm 10 ngón → tóm tắt ghi "Mắt mèo × 10 ngón"; chạm lại → Bỏ món thì hết dòng. Thêm Kìm × 2 rồi Lưu được.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 2b — Đầu màn đơn một dòng, thợ mặc định
+### ☑ Gói 2b — Đầu màn đơn một dòng, thợ mặc định
 - Mục tiêu: khách, ngày, thợ gọn một dòng mà hoa hồng không vào nhầm người.
 - File: tạo `src/lib/line-staff.ts`, `tests/unit/line-staff.test.ts` · sửa `src/components/don-hang/OrderEditor.tsx`
 - Các bước:
@@ -202,3 +202,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:27 · ☑ Gói 5 · chạy thật cùng gói 2a
 - 26/12 00:29 · ☑ Gói 6
 - 26/12 00:34 · ☑ Gói 2a · chạy thật luôn hộp thu của gói 5: đạt
+- 26/12 00:36 · ☑ Gói 2b · nút Áp thợ đặt ở Trong đơn để ô món không bị đẩy

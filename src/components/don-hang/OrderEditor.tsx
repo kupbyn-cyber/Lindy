@@ -22,6 +22,7 @@ import {
 } from '~/components/ui'
 import { ApiError, api } from '~/lib/api'
 import { TICKETS_ENABLED } from '~/lib/features'
+import { defaultStaffOf, reassignable, sameStaff } from '~/lib/line-staff'
 import { useBranch, useCan, useMe } from '~/lib/me'
 import { formatVND } from '~/lib/money'
 import {
@@ -34,6 +35,7 @@ import {
   levelAtLeast,
   levelOf,
   MAX_QUANTITY,
+  type StaffShare,
   splitProportional,
 } from '~/lib/order-math'
 import { LEVEL_NOTE, lookupOf, type OrderDetail, refreshHome, useCatalog, useStaff } from '~/lib/orders'
@@ -53,7 +55,8 @@ import {
 } from './pickers'
 import { QuickPick } from './QuickPick'
 
-type Line = ItemInput & { key: string }
+/** by: thợ mặc định lúc thêm dòng, để biết dòng còn nguyên hay đã sửa; dòng tải từ server không có */
+type Line = ItemInput & { key: string; by?: StaffShare[] }
 type Draft = { customer: PickedCustomer; serviceDate: string; items: Line[]; discounts: DiscountInput[] }
 
 let seq = 0
@@ -72,7 +75,7 @@ function payload(d: Draft) {
   return {
     customerId: d.customer?.id ?? null,
     serviceDate: d.serviceDate,
-    items: d.items.map(({ key: _key, ...it }) => ({
+    items: d.items.map(({ key: _key, by: _by, ...it }) => ({
       ...it,
       staff: it.staff.map((s) => (it.staff.length > 1 ? s : { userId: s.userId })),
     })),
@@ -137,7 +140,11 @@ export function OrderEditor(props: {
   )
   const staffList = staff.data?.items ?? []
   const nameOf = (id: string) => staffList.find((s) => s.id === id)?.displayName ?? '—'
-  const defaultStaff = staffList.some((s) => s.id === me.userId) ? [{ userId: me.userId }] : []
+  const staffIds = staffList.map((s) => s.id)
+  // Chỉ nhớ lựa chọn tay: danh sách thợ tải về sau, chưa chọn thì theo người đang lên đơn
+  const [pickedStaff, setPickedStaff] = useState<string | null>(null)
+  const defaultStaff = defaultStaffOf(staffIds, pickedStaff, me.userId)
+  const [headOpen, setHeadOpen] = useState(false)
   const myLevel = levelOf(branch?.perms ?? [])
   const canPickAnyDate = can('order.confirm')
   // S63: sau Làm xong người không phải Linh, Nhung không giảm thành tiền, không đổi ngày làm dịch vụ
@@ -168,8 +175,9 @@ export function OrderEditor(props: {
                 quantity: 1,
                 unitPrice: null,
                 staff: staffFor(p),
+                by: staffFor(p),
               }
-            : { key: newKey(), type: 'combo', comboId: p.id, staff: defaultStaff },
+            : { key: newKey(), type: 'combo', comboId: p.id, staff: defaultStaff, by: defaultStaff },
       ),
     ])
   }
@@ -184,14 +192,20 @@ export function OrderEditor(props: {
 
   /** Dòng còn nguyên mặc định: chưa sửa giá, số lượng, thợ, chưa có khoản giảm. Bỏ dòng này không mất gì. */
   function pristine(line: Line, index: number) {
-    const expected = line.type === 'service' && isRetail(line.serviceId) ? [] : defaultStaff
-    const sameStaff =
-      line.staff.length === expected.length &&
-      line.staff.every((s) => expected.some((x) => x.userId === s.userId))
+    const mine = defaultStaffOf(staffIds, null, me.userId)
+    const expected = line.type === 'service' && isRetail(line.serviceId) ? [] : (line.by ?? mine)
+    const same = sameStaff(line.staff, expected)
     const noDiscount = !draft.discounts.some((x) => x.scope === index)
     if (line.type === 'service')
-      return sameStaff && noDiscount && line.unitPrice == null && line.quantity === 1 && !line.belowReason
-    return sameStaff && noDiscount
+      return (
+        same &&
+        noDiscount &&
+        // Đơn tải lại từ server luôn kèm giá đã lưu
+        (line.unitPrice == null || line.unitPrice === lookup.service(line.serviceId)?.priceMin) &&
+        line.quantity === 1 &&
+        !line.belowReason
+      )
+    return same && noDiscount
   }
 
   /** Mở bảng số lượng, giá. Có `line` là sửa dòng đó, không thêm dòng thứ hai. */
@@ -220,6 +234,14 @@ export function OrderEditor(props: {
     if (only && pristine(only.l, only.i)) return removeLine(only.i)
     if (lines.length > 1) return toast(`${e.name} có ${lines.length} dòng. Sửa ở phần Trong đơn.`, 'error')
     toast('Dòng này đã sửa. Bỏ bằng nút X trên dòng.', 'error')
+  }
+
+  // Món đang mang thợ khác thợ mặc định: chỉ đổi khi bấm nút, không tự đổi (hoa hồng đi theo thợ của dòng)
+  const others = reassignable(draft.items, defaultStaff)
+  function applyStaff() {
+    setItems((items) =>
+      items.map((l, i) => (others.includes(i) ? { ...l, staff: defaultStaff, by: defaultStaff } : l)),
+    )
   }
 
   function removeLine(index: number) {
@@ -314,6 +336,14 @@ export function OrderEditor(props: {
   )
   const belowOld =
     keepTotal && computed.errors.length === 0 && computed.netAmount < (props.order?.netAmount ?? 0)
+  const customerName = draft.customer?.name ?? props.order?.guestLabel ?? 'Khách lẻ'
+  const dayName =
+    draft.serviceDate === today
+      ? 'Hôm nay'
+      : draft.serviceDate === addDays(today, -1)
+        ? 'Hôm qua'
+        : formatIsoDate(draft.serviceDate)
+  const defaultName = defaultStaff[0] ? nameOf(defaultStaff[0].userId) : 'chưa chọn'
   // Dòng tóm tắt trên thanh nút (S67): có món mà còn lỗi thì nói lỗi, để biết vì sao nút tắt
   const problem = draft.items.length > 0 ? (computed.errors[0] ?? computed.doneProblems[0]) : undefined
   const summary =
@@ -361,49 +391,86 @@ export function OrderEditor(props: {
         </div>
       ) : null}
 
-      {/* Khách và ngày */}
+      {/* Khách, ngày, thợ: đơn Đang làm gọn một dòng để món hay dùng nằm ngay màn đầu (S67) */}
       <div className="flex flex-col gap-3 px-4">
-        <div className="lo-card flex items-center justify-between gap-3">
-          <span className="flex min-w-0 flex-col">
-            <span className="caption text-ink-muted">Khách</span>
-            <span className="body-strong truncate">
-              {draft.customer ? draft.customer.name : (props.order?.guestLabel ?? 'Khách lẻ')}
+        {inlinePicker ? (
+          <div className="lo-card flex items-center justify-between gap-3 py-2!">
+            <span className="body flex min-w-0">
+              <span className="body-strong truncate">{customerName}</span>
+              <span className="shrink-0 whitespace-pre">
+                {` · ${dayName}`}
+                {compactStaff ? ` · Thợ ${defaultName}` : ''}
+              </span>
             </span>
-            {draft.customer?.phoneMasked ? (
-              <span className="caption text-ink-muted">{draft.customer.phoneMasked}</span>
-            ) : null}
-          </span>
-          <Button variant="quiet" onClick={() => setSheet('customer')}>
-            {draft.customer ? 'Đổi' : 'Chọn khách'}
-          </Button>
-        </div>
-        {keepTotal ? (
-          <div className="flex items-center justify-between gap-2">
-            <span className="label">Ngày làm dịch vụ</span>
-            <span className="body">{formatIsoDate(draft.serviceDate)}</span>
+            <Button variant="quiet" aria-expanded={headOpen} onClick={() => setHeadOpen((v) => !v)}>
+              {headOpen ? 'Đóng' : 'Đổi'}
+            </Button>
           </div>
-        ) : canPickAnyDate ? (
-          <TextField
-            label="Ngày làm dịch vụ"
-            type="date"
-            max={today}
-            value={draft.serviceDate}
-            onChange={(e) => e.target.value && setDraft((d) => ({ ...d, serviceDate: e.target.value }))}
-          />
-        ) : (
+        ) : null}
+        {!inlinePicker || headOpen ? (
+          <>
+            <div className="lo-card flex items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-col">
+                <span className="caption text-ink-muted">Khách</span>
+                <span className="body-strong truncate">{customerName}</span>
+                {draft.customer?.phoneMasked ? (
+                  <span className="caption text-ink-muted">{draft.customer.phoneMasked}</span>
+                ) : null}
+              </span>
+              <Button variant="quiet" onClick={() => setSheet('customer')}>
+                {draft.customer ? 'Đổi' : 'Chọn khách'}
+              </Button>
+            </div>
+            {keepTotal ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="label">Ngày làm dịch vụ</span>
+                <span className="body">{formatIsoDate(draft.serviceDate)}</span>
+              </div>
+            ) : canPickAnyDate ? (
+              <TextField
+                label="Ngày làm dịch vụ"
+                type="date"
+                max={today}
+                value={draft.serviceDate}
+                onChange={(e) => e.target.value && setDraft((d) => ({ ...d, serviceDate: e.target.value }))}
+              />
+            ) : (
+              <div className="lo-field">
+                <span className="lo-field-label label">Ngày làm dịch vụ</span>
+                <SegmentedControl
+                  ariaLabel="Ngày làm dịch vụ"
+                  options={[
+                    { value: today, label: 'Hôm nay' },
+                    { value: addDays(today, -1), label: 'Hôm qua' },
+                  ]}
+                  value={draft.serviceDate}
+                  onChange={(v) => setDraft((d) => ({ ...d, serviceDate: v }))}
+                />
+              </div>
+            )}
+          </>
+        ) : null}
+        {inlinePicker && (headOpen || !compactStaff) ? (
           <div className="lo-field">
-            <span className="lo-field-label label">Ngày làm dịch vụ</span>
-            <SegmentedControl
-              ariaLabel="Ngày làm dịch vụ"
-              options={[
-                { value: today, label: 'Hôm nay' },
-                { value: addDays(today, -1), label: 'Hôm qua' },
-              ]}
-              value={draft.serviceDate}
-              onChange={(v) => setDraft((d) => ({ ...d, serviceDate: v }))}
-            />
+            <span className="lo-field-label label">Thợ làm món chọn tiếp theo</span>
+            <div className="lo-chips -mx-4 px-4">
+              {staffList.map((x) => {
+                const on = defaultStaff[0]?.userId === x.id
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    className={cx('lo-toggle', 'label', 'shrink-0', on && 'is-on')}
+                    aria-pressed={on}
+                    onClick={() => setPickedStaff(x.id)}
+                  >
+                    {x.displayName}
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        )}
+        ) : null}
       </div>
 
       {inlinePicker ? (
@@ -434,6 +501,11 @@ export function OrderEditor(props: {
         {!catalog.data ? <p className="body m-0 px-4 text-ink-muted">Đang tải danh mục…</p> : null}
         {draft.items.length === 0 && catalog.data ? (
           <p className="body m-0 px-4 text-ink-muted">Chưa có dịch vụ.</p>
+        ) : null}
+        {inlinePicker && pickedStaff && others.length > 0 ? (
+          <Button className="mx-4" onClick={applyStaff}>
+            Áp {defaultName} cho {others.length} món đã chọn
+          </Button>
         ) : null}
         {draft.items.map((line, i) => (
           <LineCard
