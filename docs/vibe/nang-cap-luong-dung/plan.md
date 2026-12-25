@@ -1,6 +1,6 @@
 # Kế hoạch: Nâng cấp luồng dùng
 
-- Trạng thái: Đang triển khai (26/12/2026, anh Đức uỷ quyền làm liên tục trong đêm: "Ok làm liên tục đến khi xong đi")
+- Trạng thái: Hoàn thành (26/12/2026), chưa gộp main, chưa triển khai, chưa thử iPhone thật
 - Brief: ./brief.md
 - Dự án: LINDY OS (`kupbyn-cyber/lindy`)
 - Nhánh git: vibe/nang-cap-luong-dung
@@ -208,3 +208,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:42 · ☑ Gói 7 · Khách sắp tới bỏ khách đang làm (đã có đơn)
 - 26/12 00:44 · ☑ Gói 8
 - 26/12 00:55 · ☑ Gói 9 · 557/557 test, 280 lượt màn không tràn
+- 26/12 00:55 · Hoàn thành · 10 gói · lint, typecheck, build, 557 test đạt
