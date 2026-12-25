@@ -306,3 +306,11 @@ Brief, kế hoạch, phản biện: docs/vibe/mcp/. Hướng dẫn kết nối: 
 | S65 | **Ô lịch màn Ngày, Tuần hiện số khách – tên – dịch vụ – giờ, bỏ SĐT khỏi ô** (thay phần SĐT của S10; chi tiết lịch có SĐT và nút gọi, màn Danh sách vẫn có SĐT; thông báo màn hình khoá không đổi). Màn Ngày: dịch vụ một dòng, ô cao từ 90px được hai dòng; màn Tuần thêm một dòng dịch vụ. **Form lịch hiện sẵn ô Dịch vụ dự kiến** (không ẩn sau nút; nút mở thêm chỉ còn "Thêm ghi chú") với **hàng chip chạm nhanh**: chạm là thêm cuối, chạm lại là bỏ, nối bằng " + ", vẫn gõ tự do, tối đa 200 ký tự. **Linh sửa bộ chip ở Thêm → Cài đặt lịch** (quyền `booking_settings.manage`; thêm, xoá, đổi tên, đổi thứ tự; tối đa 20 chip, mỗi chip 1–30 ký tự, không trùng, không dấu "+"). Mặc định: Tay · Chân · Gel · Móng giả · Design · Mi · Chăm sóc. Chip chỉ là lối điền nhanh, `appointments.service_summary` vẫn là chữ tự do; lịch cũ có dịch vụ lẫn trong tên không tự sửa (S40). |
 
 Lý do: 29/10–12/11/2026 có 166 lịch, chỉ 16 lịch điền ô Dịch vụ, khoảng 121 lịch gõ dịch vụ lẫn vào tên. Brief, kế hoạch, phản biện: docs/vibe/lich-hien-dich-vu/. Migration 0037.
+
+## S66 — Tăng tốc Tổng quan (anh Đức duyệt 25/12/2026)
+
+| Mã | Quyết định |
+|---|---|
+| S66 | **Số tiền hiện trước, phần nặng hiện sau.** Doanh thu hôm nay, tháng này ở Tổng quan tải riêng (`GET /api/home`); quỹ, lương, lãi, biểu đồ, Cần xử lý về sau. Tín hiệu tức thời sát nhau gộp thành một lượt tải; làm xong, thu, hoàn, huỷ, sửa đơn thì số tiền tải lại ngay. **Luật đọc trong DB tính quyền một lần cho cả câu truy vấn, không gọi hàm cho từng dòng;** ai thấy gì giữ nguyên K09, Q17. |
+
+Kế hoạch, số đo: docs/vibe/tang-toc-tong-quan/plan.md. Migration 0038.

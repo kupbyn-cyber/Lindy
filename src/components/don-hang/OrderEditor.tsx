@@ -35,7 +35,7 @@ import {
   MAX_QUANTITY,
   splitProportional,
 } from '~/lib/order-math'
-import { LEVEL_NOTE, lookupOf, type OrderDetail, useCatalog, useStaff } from '~/lib/orders'
+import { LEVEL_NOTE, lookupOf, type OrderDetail, refreshHome, useCatalog, useStaff } from '~/lib/orders'
 import { LABEL_TONE } from '~/lib/status-tone'
 import { addDays, formatIsoDate, toLocalDate } from '~/lib/time'
 import {
@@ -263,6 +263,7 @@ export function OrderEditor(props: {
         d = await api<OrderDetail>(`/api/orders/${d.id}/done`, { body: { version: d.version } })
       }
       qc.setQueryData(['orders', 'detail', d.id], d)
+      refreshHome(qc)
       await qc.invalidateQueries({ queryKey: ['orders', 'list'] })
       if (markDone && d.appointment) await qc.invalidateQueries({ queryKey: ['appointments'] })
       // Đơn đã xác nhận mà còn phải thu: mở hộp Ghi tiền thu luôn, không hiện thông báo vì sẽ đè nút Lưu của hộp.

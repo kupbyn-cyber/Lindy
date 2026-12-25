@@ -1,5 +1,5 @@
 // Dữ liệu đơn hàng phía trình duyệt: truy vấn, nhãn trạng thái, tra danh mục.
-import { useQuery } from '@tanstack/react-query'
+import { type QueryClient, useQuery } from '@tanstack/react-query'
 import type { OrderStatus } from '~/server/orders/policy'
 import type { Catalog, OrderDetail, OrderListItem } from '~/server/orders/service'
 import { api } from './api'
@@ -84,6 +84,15 @@ export function useOrder(id: string) {
     queryKey: ['orders', 'detail', id],
     queryFn: () => api<OrderDetail>(`/api/orders/${id}`),
   })
+}
+
+/**
+ * S66: vừa làm xong, xác nhận, thu, hoàn, huỷ, sửa đơn trên máy này → tải lại số tiền đầu trang chủ ngay (kể cả khi chưa
+ * mở Tổng quan), không chờ tín hiệu tức thời. Phần nặng của Tổng quan chỉ đánh dấu cũ, mở màn mới tải.
+ */
+export function refreshHome(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ['orders', 'home'], refetchType: 'all' })
+  void qc.invalidateQueries({ queryKey: ['orders', 'overview'] })
 }
 
 export function useCatalog() {

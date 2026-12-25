@@ -8,7 +8,7 @@ import { closeSql } from '../../src/server/db/client'
 import type { AppError } from '../../src/server/http/errors'
 import { recordPayment } from '../../src/server/orders/payments'
 import { confirmOrder, createOrder, updateOrder } from '../../src/server/orders/service'
-import { dayReport, monthReport, overview } from '../../src/server/reports/service'
+import { dayReport, homeSummary, monthReport, overview } from '../../src/server/reports/service'
 import { rid, type SeedKey, sessionOf } from '../helpers/auth'
 import { ownerSql, seed, toAwaiting } from '../helpers/db'
 
@@ -154,6 +154,33 @@ describe('Trang chủ (S14)', () => {
     expect(mineDay).toBe(r.byStaff.find((s) => s.userId === uid('nhung'))!.amount)
     expect(mineDay).toBeLessThan(o.home.series.find((s) => s.date === day)!.net)
     expect((await overview(auth('trang'), { period: 'day' })).homeMine).toBeNull()
+  })
+})
+
+describe('Số tiền đầu trang tải riêng (S66)', () => {
+  it('khớp Tổng quan của từng người, đơn vừa xong và thu tiền có ngay trong số', async () => {
+    const strip = <T extends { series: unknown }>(b: T | null) => {
+      if (!b) return null
+      const { series: _, ...rest } = b
+      return rest
+    }
+    const before = (await homeSummary(auth('linh'))).home
+    const o = await order(today, [svc('CB02', 'trang')])
+    const c = await confirmOrder(auth('nhung'), o.id, o.version)
+    await recordPayment(auth('nhung'), c.id, { idempotencyKey: rid(), amount: 70000, method: 'transfer' })
+    const after = (await homeSummary(auth('linh'))).home
+    expect(after.today.net).toBe(before.today.net + 70000)
+    expect(after.today.paid).toBe(before.today.paid! + 70000)
+    expect(after.month.net).toBe(before.month.net + 70000)
+    for (const k of ['linh', 'nhung', 'trang'] as const) {
+      const s = await homeSummary(auth(k))
+      const ov = await overview(auth(k), { period: 'month' })
+      expect(s).toEqual({ date: ov.to, home: strip(ov.home), homeMine: strip(ov.homeMine) })
+    }
+    // Thợ chỉ nhận số của mình, không có đã thu / còn nợ của quán
+    const t = await homeSummary(auth('trang'))
+    expect(t.home).toMatchObject({ scope: 'mine', today: { paid: null, due: null } })
+    expect(t.homeMine).toBeNull()
   })
 })
 

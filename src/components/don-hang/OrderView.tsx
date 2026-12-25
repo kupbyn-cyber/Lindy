@@ -26,6 +26,7 @@ import {
   type OrderDetail,
   PAYMENT_LABEL,
   PAYMENT_TONE,
+  refreshHome,
 } from '~/lib/orders'
 import { LABEL_TONE } from '~/lib/status-tone'
 import { formatDateTimeShort, formatIsoDate } from '~/lib/time'
@@ -168,6 +169,7 @@ export function OrderView(props: {
           break
       }
       qc.setQueryData(['orders', 'detail', d.id], next)
+      refreshHome(qc)
       await qc.invalidateQueries({ queryKey: ['orders', 'list'] })
       if (d.appointment) await qc.invalidateQueries({ queryKey: ['appointments'] })
       toast(done)
@@ -203,6 +205,7 @@ export function OrderView(props: {
     try {
       const next = await api<OrderDetail>(`/api/orders/${d.id}/done`, { body: { version: d.version } })
       qc.setQueryData(['orders', 'detail', d.id], next)
+      refreshHome(qc)
       await qc.invalidateQueries({ queryKey: ['orders', 'list'] })
       if (d.appointment) await qc.invalidateQueries({ queryKey: ['appointments'] })
       // Đơn đã xác nhận mà còn phải thu: mở hộp Ghi tiền thu luôn (S52); đơn chờ duyệt giảm thì số tiền chưa chốt

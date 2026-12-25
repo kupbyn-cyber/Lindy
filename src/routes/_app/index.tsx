@@ -13,7 +13,7 @@ import { api } from '~/lib/api'
 import { useCan, useMe } from '~/lib/me'
 import { formatVND } from '~/lib/money'
 import { formatIsoDate, formatYearMonth, weekdayLong } from '~/lib/time'
-import type { HomeBlock, overview } from '~/server/reports/service'
+import type { HomeBlock, HomeFigures, homeSummary, overview } from '~/server/reports/service'
 
 export const Route = createFileRoute('/_app/')({
   head: () => ({ meta: [{ title: 'Tổng quan · LINDY OS' }] }),
@@ -21,11 +21,18 @@ export const Route = createFileRoute('/_app/')({
 })
 
 type Data = Awaited<ReturnType<typeof overview>>
+type Summary = Awaited<ReturnType<typeof homeSummary>>
 
 function Overview() {
   const me = useMe()
   const can = useCan()
-  // Số liệu tháng cho phần dưới (thợ, cọc, lãi); chỉ số đầu trang và biểu đồ ở data.home
+  // S66: số tiền đầu trang tải riêng, nhẹ, hiện trước; không phải chờ lương, lãi, biểu đồ
+  const s = useQuery({
+    queryKey: ['orders', 'home'],
+    queryFn: () => api<Summary>('/api/home'),
+    placeholderData: (prev) => prev,
+  })
+  // Số liệu tháng cho phần dưới (thợ, cọc, lãi), quỹ, Cần xử lý; biểu đồ ở data.home
   const q = useQuery({
     queryKey: ['orders', 'overview', 'month'],
     queryFn: () => api<Data>('/api/overview?period=month'),
@@ -34,16 +41,18 @@ function Overview() {
   const d = q.data
   // S44: người xem số toàn quán chuyển được sang số của chính mình
   const both = can('revenue.read_branch')
-  const [view, setView] = useState<HomeBlock['scope']>('branch')
+  const [view, setView] = useState<HomeFigures['scope']>('branch')
+  const f = view === 'mine' && s.data?.homeMine ? s.data.homeMine : s.data?.home
   const h = view === 'mine' && d?.homeMine ? d.homeMine : d?.home
-  const month = d ? d.to.slice(5, 7) : ''
+  const today = s.data?.date ?? d?.to
+  const month = today ? today.slice(5, 7) : ''
 
   return (
     <section className="flex flex-col gap-3 px-4">
       <div>
         <ScreenHeader className="-mx-4" title="Tổng quan" />
         <p className="body m-0 text-ink-muted">
-          {d ? `${weekdayLong(d.to)} ${formatIsoDate(d.to)} · ` : ''}Chào {me.displayName}.
+          {today ? `${weekdayLong(today)} ${formatIsoDate(today)} · ` : ''}Chào {me.displayName}.
         </p>
       </div>
 
@@ -55,22 +64,37 @@ function Overview() {
             { value: 'mine', label: 'Cá nhân' },
           ]}
           value={view}
-          onChange={(v) => setView(v as HomeBlock['scope'])}
+          onChange={(v) => setView(v as HomeFigures['scope'])}
         />
       ) : null}
 
-      {q.isError ? (
+      {s.isError || q.isError ? (
         <p className="body m-0 text-danger">
           Không tải được số liệu.{' '}
-          <button type="button" className="lo-link" onClick={() => void q.refetch()}>
+          <button
+            type="button"
+            className="lo-link"
+            onClick={() => {
+              if (s.isError) void s.refetch()
+              if (q.isError) void q.refetch()
+            }}
+          >
             Thử lại
           </button>
         </p>
       ) : null}
 
-      {d && h ? (
-        <Tiles h={h} money={d.money} myPay={d.myPay} month={month} closeOverdue={d.attention.closeOverdue} />
-      ) : (
+      {f ? (
+        <Tiles
+          h={f}
+          money={d?.money}
+          myPay={d?.myPay}
+          month={month}
+          closeOverdue={d?.attention.closeOverdue}
+          waitMoney={q.isPending && can('money_accounts.read_balance')}
+          waitPay={q.isPending && can('payroll.read_own')}
+        />
+      ) : s.isError ? null : (
         <TilesSkeleton />
       )}
 
@@ -185,11 +209,14 @@ function Count(props: { value: number; unit: string }) {
 }
 
 function Tiles(props: {
-  h: HomeBlock
-  money: Data['money']
-  myPay: Data['myPay']
+  h: HomeFigures
+  /** Tải sau số tiền (S66): undefined là chưa về */
+  money: Data['money'] | undefined
+  myPay: Data['myPay'] | undefined
   month: string
   closeOverdue: string | null | undefined
+  waitMoney: boolean
+  waitPay: boolean
 }) {
   const { h, money, myPay, month } = props
   const openNote = h.today.open ? `+ ${h.today.open} đơn chưa xác nhận` : undefined
@@ -214,6 +241,8 @@ function Tiles(props: {
           >
             <FitMoney value={myPay.grossPay} max={30} />
           </Tile>
+        ) : props.waitPay ? (
+          <TileSkeleton />
         ) : null}
       </div>
     )
@@ -255,6 +284,8 @@ function Tiles(props: {
             </Tile>
           ))
         )
+      ) : props.waitMoney ? (
+        <TileSkeleton />
       ) : null}
       <Tile label={`Doanh thu tháng ${month}`} wide sub={`${h.month.guests} khách`}>
         <FitMoney value={h.month.net} max={20} />
@@ -270,6 +301,11 @@ function Tiles(props: {
       ) : null}
     </div>
   )
+}
+
+/** Giữ chỗ cho ô tải sau, để màn không nhảy khi số về */
+function TileSkeleton() {
+  return <div className="lo-card col-span-2 h-[84px] bg-surface-sunken" aria-hidden="true" />
 }
 
 function TilesSkeleton() {

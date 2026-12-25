@@ -21,6 +21,7 @@ import { Route as ApiBookingSettingsRouteImport } from './routes/api/booking-set
 import { Route as ApiDepositSeasonsRouteImport } from './routes/api/deposit-seasons'
 import { Route as ApiEventsRouteImport } from './routes/api/events'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiHomeRouteImport } from './routes/api/home'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMeRouteImport } from './routes/api/me'
 import { Route as ApiOverviewRouteImport } from './routes/api/overview'
@@ -184,6 +185,11 @@ const ApiEventsRoute = ApiEventsRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHomeRoute = ApiHomeRouteImport.update({
+  id: '/api/home',
+  path: '/api/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
@@ -720,6 +726,7 @@ export interface FileRoutesByFullPath {
   '/api/deposit-seasons': typeof ApiDepositSeasonsRoute
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/home': typeof ApiHomeRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/me': typeof ApiMeRoute
   '/api/overview': typeof ApiOverviewRoute
@@ -835,6 +842,7 @@ export interface FileRoutesByTo {
   '/api/deposit-seasons': typeof ApiDepositSeasonsRoute
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/home': typeof ApiHomeRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/me': typeof ApiMeRoute
   '/api/overview': typeof ApiOverviewRoute
@@ -953,6 +961,7 @@ export interface FileRoutesById {
   '/api/deposit-seasons': typeof ApiDepositSeasonsRoute
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/home': typeof ApiHomeRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/me': typeof ApiMeRoute
   '/api/overview': typeof ApiOverviewRoute
@@ -1072,6 +1081,7 @@ export interface FileRouteTypes {
     | '/api/deposit-seasons'
     | '/api/events'
     | '/api/health'
+    | '/api/home'
     | '/api/mcp'
     | '/api/me'
     | '/api/overview'
@@ -1187,6 +1197,7 @@ export interface FileRouteTypes {
     | '/api/deposit-seasons'
     | '/api/events'
     | '/api/health'
+    | '/api/home'
     | '/api/mcp'
     | '/api/me'
     | '/api/overview'
@@ -1304,6 +1315,7 @@ export interface FileRouteTypes {
     | '/api/deposit-seasons'
     | '/api/events'
     | '/api/health'
+    | '/api/home'
     | '/api/mcp'
     | '/api/me'
     | '/api/overview'
@@ -1421,6 +1433,7 @@ export interface RootRouteChildren {
   ApiDepositSeasonsRoute: typeof ApiDepositSeasonsRoute
   ApiEventsRoute: typeof ApiEventsRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiHomeRoute: typeof ApiHomeRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiMeRoute: typeof ApiMeRoute
   ApiOverviewRoute: typeof ApiOverviewRoute
@@ -1579,6 +1592,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/home': {
+      id: '/api/home'
+      path: '/api/home'
+      fullPath: '/api/home'
+      preLoaderRoute: typeof ApiHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp': {
@@ -2452,6 +2472,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDepositSeasonsRoute: ApiDepositSeasonsRoute,
   ApiEventsRoute: ApiEventsRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiHomeRoute: ApiHomeRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiMeRoute: ApiMeRoute,
   ApiOverviewRoute: ApiOverviewRoute,

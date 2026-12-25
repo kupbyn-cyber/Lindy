@@ -99,11 +99,15 @@ async function byStaff(tx: Tx, branchId: string, from: string, to: string, onlyU
 
 // ---------------------------------------------------------------- Trang chủ (S14, Đợt 6E)
 
-export type HomeBlock = {
+/** Số tiền đầu trang: tải riêng, hiện trước (S66) */
+export type HomeFigures = {
   /** branch: số toàn quán (Linh, Nhung); mine: số của chính người xem (thợ, K09; Linh, Nhung chọn Cá nhân, S44) */
   scope: 'branch' | 'mine'
   today: { net: number; guests: number; paid: number | null; due: number | null; open: number }
   month: { net: number; guests: number }
+}
+
+export type HomeBlock = HomeFigures & {
   /** Doanh thu 30 ngày gần nhất, theo ngày làm dịch vụ, đơn đã xác nhận trừ phiếu hoàn */
   series: { date: string; net: number }[]
 }
@@ -115,16 +119,15 @@ function addDaysIso(d: string, n: number) {
 }
 
 /** `all`: người xem thấy mọi đơn (Linh, Nhung) — xem số của mình (S44) thì phải tự lọc phần mình làm. */
-async function homeBlock(
+async function homeFigures(
   tx: Tx,
   auth: Auth,
   branchId: string,
-  scope: HomeBlock['scope'],
+  scope: HomeFigures['scope'],
   all: boolean,
   today: string,
-): Promise<HomeBlock> {
+): Promise<HomeFigures> {
   const monthFrom = `${today.slice(0, 8)}01`
-  const from30 = addDaysIso(today, -29)
   // Đơn hôm nay chưa xác nhận (Đang làm, Chờ xác nhận): chưa vào doanh thu, đếm riêng. RLS: thợ chỉ thấy đơn của mình;
   // Linh, Nhung xem số của mình thì chỉ đếm đơn có phần mình làm (không đếm đơn mình tạo hộ thợ khác).
   const mineOfAll = scope === 'mine' && all
@@ -136,6 +139,31 @@ async function homeBlock(
   if (scope === 'branch') {
     const t = await totals(tx, branchId, today, today)
     const m = await totals(tx, branchId, monthFrom, today)
+    return {
+      scope: 'branch',
+      today: { net: t.net, guests: t.guests, paid: t.paid, due: t.due, open },
+      month: { net: m.net, guests: m.guests },
+    }
+  }
+  const [t] = await byStaff(tx, branchId, today, today, auth.userId)
+  const [m] = await byStaff(tx, branchId, monthFrom, today, auth.userId)
+  return {
+    scope: 'mine',
+    today: { net: t?.amount ?? 0, guests: t?.orders ?? 0, paid: null, due: null, open },
+    month: { net: m?.amount ?? 0, guests: m?.orders ?? 0 },
+  }
+}
+
+/** Doanh thu 30 ngày gần nhất cho biểu đồ trang chủ, theo ngày làm dịch vụ, trừ phiếu hoàn. */
+async function homeSeries(
+  tx: Tx,
+  auth: Auth,
+  branchId: string,
+  scope: HomeFigures['scope'],
+  today: string,
+): Promise<HomeBlock['series']> {
+  const from30 = addDaysIso(today, -29)
+  if (scope === 'branch') {
     const rows = await tx<{ date: string; net: string }[]>`
       with days as (select generate_series(${from30}::date, ${today}::date, interval '1 day')::date as d),
       ord as (
@@ -150,16 +178,9 @@ async function homeBlock(
         group by 1)
       select days.d::text as date, coalesce(ord.amt, 0) - coalesce(rf.amt, 0) as net
       from days left join ord on ord.d = days.d left join rf on rf.d = days.d order by days.d`
-    return {
-      scope: 'branch',
-      today: { net: t.net, guests: t.guests, paid: t.paid, due: t.due, open },
-      month: { net: m.net, guests: m.guests },
-      series: rows.map((r) => ({ date: r.date, net: n(r.net) })),
-    }
+    return rows.map((r) => ({ date: r.date, net: n(r.net) }))
   }
   const me = auth.userId
-  const [t] = await byStaff(tx, branchId, today, today, me)
-  const [m] = await byStaff(tx, branchId, monthFrom, today, me)
   const rows = await tx<{ date: string; net: string }[]>`
     with days as (select generate_series(${from30}::date, ${today}::date, interval '1 day')::date as d),
     al as (
@@ -176,12 +197,38 @@ async function homeBlock(
       group by 1)
     select days.d::text as date, coalesce(al.amt, 0) - coalesce(rfa.amt, 0) as net
     from days left join al on al.d = days.d left join rfa on rfa.d = days.d order by days.d`
+  return rows.map((r) => ({ date: r.date, net: n(r.net) }))
+}
+
+async function homeBlock(
+  tx: Tx,
+  auth: Auth,
+  branchId: string,
+  scope: HomeFigures['scope'],
+  all: boolean,
+  today: string,
+): Promise<HomeBlock> {
   return {
-    scope: 'mine',
-    today: { net: t?.amount ?? 0, guests: t?.orders ?? 0, paid: null, due: null, open },
-    month: { net: m?.amount ?? 0, guests: m?.orders ?? 0 },
-    series: rows.map((r) => ({ date: r.date, net: n(r.net) })),
+    ...(await homeFigures(tx, auth, branchId, scope, all, today)),
+    series: await homeSeries(tx, auth, branchId, scope, today),
   }
+}
+
+/**
+ * S66: riêng số tiền đầu trang chủ (hôm nay, tháng này) để hiện trước; lương, lãi, quỹ, biểu đồ, Cần xử lý vẫn ở
+ * `overview`. Cùng cách tính và cùng quyền với `overview().home`, `homeMine`.
+ */
+export async function homeSummary(auth: Auth, input: { branchId?: string } = {}) {
+  const branch = requireBranch(auth, input.branchId)
+  const all = hasPerm(auth, branch.id, 'revenue.read_branch')
+  return withUser(auth.userId, async (tx) => {
+    const { today } = await branchToday(tx, branch.id)
+    return {
+      date: today,
+      home: await homeFigures(tx, auth, branch.id, all ? 'branch' : 'mine', all, today),
+      homeMine: all ? await homeFigures(tx, auth, branch.id, 'mine', all, today) : null,
+    }
+  })
 }
 
 // ---------------------------------------------------------------- Tổng quan (UI02)
