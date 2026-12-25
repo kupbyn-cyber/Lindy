@@ -1,6 +1,6 @@
 # Kế hoạch: Tăng tốc Tổng quan (S66)
 
-- Trạng thái: Gói 1, 2 đã có code (26/12/2026), chưa triển khai. Gói 3 chờ sau khi triển khai.
+- Trạng thái: Gói 1, 2 đã gộp vào `main` (26/12/2026, anh Đức duyệt). Gói 3 (đo trên app thật) đang chờ.
 - Nhánh git: `vibe/tang-toc-tong-quan`
 - Anh Đức duyệt 25/12/2026: "vào app màn doanh thu load rất lâu; xong đơn khoảng 1 phút mới nhảy tiền".
 
