@@ -127,7 +127,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật khổ 390: 7 ngày ở thanh ngày không tràn; lịch Tuần đọc đủ tên khách.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 7 — Tổng quan của chủ; nhắc Ra ca
+### ☑ Gói 7 — Tổng quan của chủ; nhắc Ra ca
 - Mục tiêu: Linh, Nhung mở app thấy doanh thu rồi việc cần làm; mọi người được nhắc Ra ca cuối ngày.
 - File: sửa `src/routes/_app/index.tsx`, `src/components/cong/AttendanceCard.tsx`, `src/components/lich/TodaySummary.tsx`, `src/components/lich/AttentionPanel.tsx`
 - Các bước:
@@ -205,3 +205,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:36 · ☑ Gói 2b · nút Áp thợ đặt ở Trong đơn để ô món không bị đẩy
 - 26/12 00:37 · ☑ Gói 3 · bảng chọn đặt ở ExtraSheet.tsx, dùng lại ô mức tiền của PriceSheet
 - 26/12 00:39 · ☑ Gói 4 · thêm: món đã có ở Làm thêm không lặp lại ở Hay dùng
+- 26/12 00:42 · ☑ Gói 7 · Khách sắp tới bỏ khách đang làm (đã có đơn)

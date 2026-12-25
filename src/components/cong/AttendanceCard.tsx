@@ -3,26 +3,52 @@
 // Vào ca mở màn chụp ảnh có giờ (S59): có ảnh thì tự duyệt Đi làm.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
-import { Button, ConfirmDialog, Note, StatusChip, useToast } from '~/components/ui'
+import { useEffect, useState } from 'react'
+import { Button, ConfirmDialog, cx, Note, StatusChip, useToast } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
+import { useBookingSettings } from '~/lib/appointments'
 import { DAY_LABEL, DAY_TONE } from '~/lib/attendance'
 import { useCan } from '~/lib/me'
 import { LABEL_TONE } from '~/lib/status-tone'
-import { toLocalTime } from '~/lib/time'
+import { hhmmToMinutes, minutesOfDay, toLocalTime } from '~/lib/time'
 import type { MyToday } from '~/server/attendance/service'
 import { CheckInCamera } from './CheckInCamera'
 
-export function AttendanceCard() {
-  const can = useCan()
-  const qc = useQueryClient()
-  const toast = useToast()
-  const allowed = can('attendance.own')
+function useMyToday() {
+  const allowed = useCan()('attendance.own')
   const q = useQuery({
     queryKey: ['attendance', 'today'],
     queryFn: () => api<MyToday>('/api/attendance?view=today'),
     enabled: allowed,
   })
+  return { allowed, q }
+}
+
+/** Nhắc Ra ca từ 30 phút trước giờ đóng cửa (S73) */
+const REMIND_BEFORE_MIN = 30
+
+/** Gần hoặc quá giờ đóng cửa mà đã vào ca, chưa ra ca. Giờ hiện tại tính lại mỗi phút. */
+export function useCheckOutDue(): boolean {
+  const { q } = useMyToday()
+  const settings = useBookingSettings()
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    const tick = () => setNow(minutesOfDay(new Date()))
+    tick()
+    const t = setInterval(tick, 60_000)
+    return () => clearInterval(t)
+  }, [])
+  const d = q.data?.day
+  const close = settings.data?.closeTime
+  if (now == null || !close || !d?.checkIn || d.checkOut || d.status === 'closed') return false
+  return now >= hhmmToMinutes(close) - REMIND_BEFORE_MIN
+}
+
+/** due: đang ở đầu trang để nhắc Ra ca (xem useCheckOutDue) */
+export function AttendanceCard(props: { due?: boolean }) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const { allowed, q } = useMyToday()
   const [confirmOut, setConfirmOut] = useState(false)
   const [camera, setCamera] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -70,7 +96,7 @@ export function AttendanceCard() {
   }
 
   return (
-    <section className="lo-card flex flex-col gap-2">
+    <section className={cx('lo-card flex flex-col gap-2', props.due && 'border-warning! bg-warning-soft!')}>
       <div className="flex items-center justify-between gap-2">
         <span className="overline text-ink-muted">Chấm công hôm nay</span>
         <Link to="/lich/cham-cong" className="label lo-link">
@@ -81,8 +107,11 @@ export function AttendanceCard() {
         <span className="body">Hôm nay quán đóng cửa{d.closedReason ? ` (${d.closedReason})` : ''}.</span>
       ) : (
         <>
+          {props.due ? (
+            <span className="body-strong">{toLocalTime(new Date())} rồi, bạn chưa ra ca.</span>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="body-strong">
+            <span className={props.due ? 'body' : 'body-strong'}>
               {d.checkIn
                 ? `Vào ca ${toLocalTime(d.checkIn)}${d.checkOut ? ` · Ra ca ${toLocalTime(d.checkOut)}` : ''}`
                 : 'Chưa vào ca'}
@@ -98,7 +127,12 @@ export function AttendanceCard() {
             </Button>
           ) : null}
           {d.checkIn && !d.checkOut ? (
-            <Button block loading={busy} onClick={() => setConfirmOut(true)}>
+            <Button
+              block
+              variant={props.due ? 'primary' : undefined}
+              loading={busy}
+              onClick={() => setConfirmOut(true)}
+            >
               Ra ca
             </Button>
           ) : null}

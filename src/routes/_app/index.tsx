@@ -1,13 +1,15 @@
 // UI02 — Tổng quan, làm lại ở Đợt 6E (S14) cho mọi người. Đầu trang là các chỉ số chữ to: Linh, Nhung thấy số toàn
 // quán (doanh thu hôm nay, số khách hôm nay, đã thu / còn nợ, tiền mặt và tài khoản, doanh thu tháng); thợ thấy số
 // của chính mình (K09). Biểu đồ doanh thu 30 ngày. "Cần xử lý" gộp thành một thẻ đếm số việc, bấm vào mới xem.
+// S73: xem Toàn quán thì Cần xử lý mở sẵn ngay dưới doanh thu, rồi chấm công, khách sắp tới, biểu đồ.
 // S44: Linh, Nhung cũng làm khách nên có ô chuyển Toàn quán · Cá nhân; Cá nhân hiện chỉ số và biểu đồ như màn của thợ.
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { type CSSProperties, type ReactNode, useState } from 'react'
-import { AttendanceCard } from '~/components/cong/AttendanceCard'
-import { AttentionPanel, useAttention } from '~/components/lich/AttentionPanel'
+import { AttendanceCard, useCheckOutDue } from '~/components/cong/AttendanceCard'
+import { AttentionPanel, attentionGroups, useAttention } from '~/components/lich/AttentionPanel'
 import { TodaySummary } from '~/components/lich/TodaySummary'
+import { AppointmentRows } from '~/components/lich/views'
 import { cx, Icon, Money, ScreenHeader, SegmentedControl } from '~/components/ui'
 import { api } from '~/lib/api'
 import { CASH_CLOSE_ENABLED } from '~/lib/features'
@@ -42,9 +44,11 @@ function Overview() {
   const d = q.data
   // S44: người xem số toàn quán chuyển được sang số của chính mình
   const both = can('revenue.read_branch')
+  const due = useCheckOutDue()
   const [view, setView] = useState<HomeFigures['scope']>('branch')
   const f = view === 'mine' && s.data?.homeMine ? s.data.homeMine : s.data?.home
   const h = view === 'mine' && d?.homeMine ? d.homeMine : d?.home
+  const branchView = both && view === 'branch'
   const today = s.data?.date ?? d?.to
   const month = today ? today.slice(5, 7) : ''
 
@@ -68,6 +72,9 @@ function Overview() {
           onChange={(v) => setView(v as HomeFigures['scope'])}
         />
       ) : null}
+
+      {/* Sắp đóng cửa mà chưa ra ca: nhắc trên cùng cho mọi người (S73) */}
+      {due ? <AttendanceCard due /> : null}
 
       {s.isError || q.isError ? (
         <p className="body m-0 text-danger">
@@ -99,13 +106,25 @@ function Overview() {
         <TilesSkeleton />
       )}
 
-      <AttendanceCard />
-
-      {h ? <RevenueChart key={h.scope} series={h.series} mine={h.scope === 'mine'} /> : null}
-
-      {d ? <AttentionCard d={d} canManageBooking={can('appointments.manage_all')} /> : null}
-
-      <TodaySummary />
+      {branchView ? (
+        <>
+          {d ? (
+            <AttentionCard d={d} canManageBooking={can('appointments.manage_all')} expanded />
+          ) : q.isError ? null : (
+            <TileSkeleton />
+          )}
+          {due ? null : <AttendanceCard />}
+          <TodaySummary next />
+          {h ? <RevenueChart key={h.scope} series={h.series} mine={false} /> : null}
+        </>
+      ) : (
+        <>
+          {due ? null : <AttendanceCard />}
+          {h ? <RevenueChart key={h.scope} series={h.series} mine={h.scope === 'mine'} /> : null}
+          {d ? <AttentionCard d={d} canManageBooking={can('appointments.manage_all')} /> : null}
+          <TodaySummary />
+        </>
+      )}
 
       {d?.profit != null ? (
         <Link to="/them/bao-cao" className="lo-card flex flex-col gap-1 no-underline">
@@ -251,8 +270,9 @@ function Tiles(props: {
   return (
     <div className="grid grid-cols-2 gap-3">
       {/* Một số lớn nhất màn, các số còn lại nhỏ hơn: nhìn một cái thấy thứ bậc */}
-      <Tile label="Doanh thu hôm nay" wide sub={openNote} to="/don-hang">
+      <Tile label="Doanh thu hôm nay" wide to="/don-hang">
         <FitMoney value={h.today.net} max={30} />
+        {openNote ? <span className="caption text-ink-muted">{openNote}</span> : null}
         <div className="mt-1 grid grid-cols-3 gap-2 border-t border-line pt-2">
           <Stat label="Số khách">
             <span className="heading">{h.today.guests}</span>
@@ -267,6 +287,12 @@ function Tiles(props: {
               tone={(h.today.due ?? 0) > 0 ? 'negative' : undefined}
             />
           </Stat>
+        </div>
+        <div className="flex items-baseline justify-between gap-2 border-t border-line pt-2">
+          <span className="caption text-ink-muted">
+            Tháng {month} · {h.month.guests} khách
+          </span>
+          <Money value={h.month.net} />
         </div>
       </Tile>
       {money ? (
@@ -288,9 +314,6 @@ function Tiles(props: {
       ) : props.waitMoney ? (
         <TileSkeleton />
       ) : null}
-      <Tile label={`Doanh thu tháng ${month}`} wide sub={`${h.month.guests} khách`}>
-        <FitMoney value={h.month.net} max={20} />
-      </Tile>
       {money && props.closeOverdue ? (
         <Link
           to="/them/chot-ngay"
@@ -401,13 +424,18 @@ function RevenueChart(props: { series: HomeBlock['series']; mine: boolean }) {
   )
 }
 
-// ---------------------------------------------------------------- Cần xử lý: một thẻ đếm, bấm mới xem
+// ---------------------------------------------------------------- Cần xử lý
 
-function AttentionCard(props: { d: Data; canManageBooking: boolean }) {
+const ATTENTION_ROWS = 4
+
+/** Một thẻ đếm số việc, bấm mới xem (S14). expanded: mở sẵn, mỗi việc một dòng (Toàn quán, S73). */
+function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: boolean }) {
   const { d } = props
   const a = d.attention
   const appt = useAttention()
   const [open, setOpen] = useState(false)
+  // Loại việc của lịch đang mở danh sách tại chỗ (chế độ mở sẵn)
+  const [group, setGroup] = useState<string | null>(null)
   const links: { key: string; to: string; search?: Record<string, unknown>; text: string }[] = [
     a.awaiting
       ? {
@@ -499,6 +527,58 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean }) {
       (ad.depositsMissing?.length ?? 0)
     : 0
   const total = links.length + apptCount
+  if (props.expanded) {
+    // Việc của lịch tải riêng: chờ cả hai rồi mới hiện để các dòng không chen vào giữa chừng
+    if (props.canManageBooking && appt.isPending) return <TileSkeleton />
+    const groups = ad ? attentionGroups(ad) : []
+    const rows = [
+      ...groups.map((g) => (
+        <div key={g.key} className="border-b border-line last:border-b-0">
+          <button
+            type="button"
+            className="lo-row lo-row-action border-b-0!"
+            aria-expanded={group === g.key}
+            onClick={() => setGroup((x) => (x === g.key ? null : g.key))}
+          >
+            <span className="body">
+              {g.items.length} {g.short.startsWith('cọc') ? '' : 'lịch '}
+              {g.short}
+            </span>
+            <Icon
+              name="chevron-right"
+              size={20}
+              className={cx('text-ink-muted transition-transform', group === g.key && 'rotate-90')}
+            />
+          </button>
+          {group === g.key ? <AppointmentRows items={g.items} showDate /> : null}
+        </div>
+      )),
+      ...links.map((l) => (
+        <Link key={l.key} to={l.to} search={l.search as never} className="lo-row lo-row-action">
+          <span className="body">{l.text}</span>
+          <Icon name="chevron-right" size={20} className="text-ink-muted" />
+        </Link>
+      )),
+    ]
+    const shown = open ? rows : rows.slice(0, ATTENTION_ROWS)
+    return (
+      <section className="lo-card flex flex-col p-0!">
+        <h2 className="overline m-0 px-4 pt-3 pb-1 text-ink-muted">
+          Cần xử lý{rows.length ? ` · ${rows.length} việc` : ''}
+        </h2>
+        {rows.length === 0 ? (
+          <p className="body m-0 px-4 pb-3 text-ink-muted">Không có việc cần xử lý.</p>
+        ) : (
+          shown
+        )}
+        {rows.length > shown.length ? (
+          <button type="button" className="lo-tap-text lo-link label mx-auto" onClick={() => setOpen(true)}>
+            Xem thêm {rows.length - shown.length} việc
+          </button>
+        ) : null}
+      </section>
+    )
+  }
   if (total === 0) return null
   return (
     <section className="lo-card flex flex-col gap-2 p-0!">

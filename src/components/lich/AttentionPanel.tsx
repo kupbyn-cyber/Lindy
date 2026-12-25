@@ -24,12 +24,9 @@ export function useAttention() {
   })
 }
 
-export function AttentionPanel(props: { compact?: boolean }) {
-  const q = useAttention()
-  const [open, setOpen] = useState(!props.compact)
-  const d = q.data
-  if (!d) return null
-  const groups = [
+/** Việc của lịch gom theo loại, bỏ loại không có lịch nào. Dùng chung cho Tổng quan và đầu màn Lịch. */
+export function attentionGroups(d: Attention) {
+  return [
     {
       key: 'overdue',
       items: d.overdue,
@@ -72,15 +69,20 @@ export function AttentionPanel(props: { compact?: boolean }) {
       short: 'chưa cọc',
       tone: 'text-warning',
     },
-  ]
+  ].filter((g) => g.items.length > 0)
+}
+
+export function AttentionPanel(props: { compact?: boolean }) {
+  const q = useAttention()
+  const [open, setOpen] = useState(!props.compact)
+  const d = q.data
+  if (!d) return null
+  const groups = attentionGroups(d)
   const total = groups.reduce((s, g) => s + g.items.length, 0)
   if (total === 0)
     return props.compact ? null : <p className="body m-0 text-ink-muted">Không có việc cần xử lý.</p>
 
-  const summary = groups
-    .filter((g) => g.items.length)
-    .map((g) => `${g.items.length} ${g.short}`)
-    .join(' · ')
+  const summary = groups.map((g) => `${g.items.length} ${g.short}`).join(' · ')
 
   return (
     // compact: một dòng nằm trong thẻ đầu màn Lịch (DayHeader, S32)
@@ -97,14 +99,12 @@ export function AttentionPanel(props: { compact?: boolean }) {
       ) : null}
       {open ? (
         <div className="flex flex-col gap-3 pb-2">
-          {groups
-            .filter((g) => g.items.length)
-            .map((g) => (
-              <div key={g.key}>
-                <p className={`overline m-0 px-4 pb-1 ${g.tone}`}>{g.title}</p>
-                <AppointmentRows items={g.items} showDate />
-              </div>
-            ))}
+          {groups.map((g) => (
+            <div key={g.key}>
+              <p className={`overline m-0 px-4 pb-1 ${g.tone}`}>{g.title}</p>
+              <AppointmentRows items={g.items} showDate />
+            </div>
+          ))}
         </div>
       ) : null}
     </section>
