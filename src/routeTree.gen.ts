@@ -72,6 +72,7 @@ import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthPasswordRouteImport } from './routes/api/auth/password'
 import { Route as ApiCatalogIndexRouteImport } from './routes/api/catalog/index'
 import { Route as ApiCatalogKindRouteImport } from './routes/api/catalog/$kind'
+import { Route as ApiCatalogPopularRouteImport } from './routes/api/catalog/popular'
 import { Route as ApiClosedDaysIndexRouteImport } from './routes/api/closed-days/index'
 import { Route as ApiCustomersIndexRouteImport } from './routes/api/customers/index'
 import { Route as ApiCustomersIdRouteImport } from './routes/api/customers/$id'
@@ -443,6 +444,11 @@ const ApiCatalogKindRoute = ApiCatalogKindRouteImport.update({
   path: '/api/catalog/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCatalogPopularRoute = ApiCatalogPopularRouteImport.update({
+  id: '/api/catalog/popular',
+  path: '/api/catalog/popular',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiClosedDaysIndexRoute = ApiClosedDaysIndexRouteImport.update({
   id: '/api/closed-days/',
   path: '/api/closed-days/',
@@ -767,6 +773,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/password': typeof ApiAuthPasswordRoute
   '/api/catalog/$kind': typeof ApiCatalogKindRoute
+  '/api/catalog/popular': typeof ApiCatalogPopularRoute
   '/api/customers/$id': typeof ApiCustomersIdRouteWithChildren
   '/api/demo/$action': typeof ApiDemoActionRoute
   '/api/export/$kind': typeof ApiExportKindRoute
@@ -884,6 +891,7 @@ export interface FileRoutesByTo {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/password': typeof ApiAuthPasswordRoute
   '/api/catalog/$kind': typeof ApiCatalogKindRoute
+  '/api/catalog/popular': typeof ApiCatalogPopularRoute
   '/api/customers/$id': typeof ApiCustomersIdRouteWithChildren
   '/api/demo/$action': typeof ApiDemoActionRoute
   '/api/export/$kind': typeof ApiExportKindRoute
@@ -1003,6 +1011,7 @@ export interface FileRoutesById {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/password': typeof ApiAuthPasswordRoute
   '/api/catalog/$kind': typeof ApiCatalogKindRoute
+  '/api/catalog/popular': typeof ApiCatalogPopularRoute
   '/api/customers/$id': typeof ApiCustomersIdRouteWithChildren
   '/api/demo/$action': typeof ApiDemoActionRoute
   '/api/export/$kind': typeof ApiExportKindRoute
@@ -1122,6 +1131,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/password'
     | '/api/catalog/$kind'
+    | '/api/catalog/popular'
     | '/api/customers/$id'
     | '/api/demo/$action'
     | '/api/export/$kind'
@@ -1239,6 +1249,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/password'
     | '/api/catalog/$kind'
+    | '/api/catalog/popular'
     | '/api/customers/$id'
     | '/api/demo/$action'
     | '/api/export/$kind'
@@ -1357,6 +1368,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/password'
     | '/api/catalog/$kind'
+    | '/api/catalog/popular'
     | '/api/customers/$id'
     | '/api/demo/$action'
     | '/api/export/$kind'
@@ -1453,6 +1465,7 @@ export interface RootRouteChildren {
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthPasswordRoute: typeof ApiAuthPasswordRoute
   ApiCatalogKindRoute: typeof ApiCatalogKindRoute
+  ApiCatalogPopularRoute: typeof ApiCatalogPopularRoute
   ApiCustomersIdRoute: typeof ApiCustomersIdRouteWithChildren
   ApiDemoActionRoute: typeof ApiDemoActionRoute
   ApiExportKindRoute: typeof ApiExportKindRoute
@@ -1949,6 +1962,13 @@ declare module '@tanstack/react-router' {
       path: '/api/catalog/$kind'
       fullPath: '/api/catalog/$kind'
       preLoaderRoute: typeof ApiCatalogKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/popular': {
+      id: '/api/catalog/popular'
+      path: '/api/catalog/popular'
+      fullPath: '/api/catalog/popular'
+      preLoaderRoute: typeof ApiCatalogPopularRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/closed-days/': {
@@ -2492,6 +2512,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthPasswordRoute: ApiAuthPasswordRoute,
   ApiCatalogKindRoute: ApiCatalogKindRoute,
+  ApiCatalogPopularRoute: ApiCatalogPopularRoute,
   ApiCustomersIdRoute: ApiCustomersIdRouteWithChildren,
   ApiDemoActionRoute: ApiDemoActionRoute,
   ApiExportKindRoute: ApiExportKindRoute,

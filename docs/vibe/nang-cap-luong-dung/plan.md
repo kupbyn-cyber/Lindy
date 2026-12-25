@@ -1,6 +1,6 @@
 # Kế hoạch: Nâng cấp luồng dùng
 
-- Trạng thái: Đã duyệt (26/12/2026, anh Đức uỷ quyền làm liên tục trong đêm: "Ok làm liên tục đến khi xong đi")
+- Trạng thái: Đang triển khai (26/12/2026, anh Đức uỷ quyền làm liên tục trong đêm: "Ok làm liên tục đến khi xong đi")
 - Brief: ./brief.md
 - Dự án: LINDY OS (`kupbyn-cyber/lindy`)
 - Nhánh git: vibe/nang-cap-luong-dung
@@ -34,7 +34,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 
 ## Chi tiết gói
 
-### ☐ Gói 1 — Server: món hay dùng, số đếm đơn theo trạng thái
+### ☑ Gói 1 — Server: món hay dùng, số đếm đơn theo trạng thái
 - Mục tiêu: hai nguồn dữ liệu chỉ đọc cho gói 2 và 8.
 - File: tạo `src/routes/api/catalog/popular.ts`, `tests/acceptance/nang-cap-luong.test.ts` · sửa `src/server/orders/service.ts`, `src/lib/orders.ts` (và `src/routeTree.gen.ts` do Vite sinh)
 - Các bước:
@@ -195,3 +195,4 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
 Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhận cả 14 và sửa kế hoạch; 3 lỗi đụng phạm vi (món làm thêm, lịch Tuần, số Đã thu) lấy phương án gần cái đang có nhất. Chi tiết: ./review.md
 
 ## Nhật ký triển khai
+- 26/12 00:26 · ☑ Gói 1

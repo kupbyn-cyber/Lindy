@@ -238,6 +238,33 @@ export async function getCatalog(auth: Auth) {
   return withUser(auth.userId, loadCatalog)
 }
 
+const POPULAR_DAYS = 30
+const POPULAR_MAX = 20
+
+/**
+ * S67: món hay dùng 30 ngày gần nhất để xếp lên đầu màn lên đơn. Đếm số dòng, không đếm số lượng (10 ngón vẫn là một lần
+ * chọn). RLS giữ nguyên: thợ chỉ đếm trên đơn mình đọc được (K09). Bỏ món ngừng bán, đã xoá, hàng bán.
+ */
+export async function popularItems(auth: Auth, branchId?: string) {
+  const branch = requireBranch(auth, branchId)
+  if (!hasPerm(auth, branch.id, 'order.create_draft')) throw forbidden()
+  return withUser(auth.userId, async (tx) => {
+    const today = toLocalDate(new Date(), await branchTz(tx, branch.id))
+    const rows = await tx<{ key: string; lines: number }[]>`
+      select case when i.line_type = 'combo' then 'c:' || i.combo_id else 's:' || i.service_id end as key,
+             count(*)::int as lines
+      from orders o join order_items i on i.order_id = o.id and i.rev = o.content_rev
+      left join services s on s.id = i.service_id
+      left join combos c on c.id = i.combo_id
+      where o.branch_id = ${branch.id} and o.status <> 'cancelled'
+        and o.service_date between ${addDays(today, 1 - POPULAR_DAYS)}::date and ${today}::date
+        and ((i.line_type = 'service' and s.is_active and s.deleted_at is null and not s.is_retail)
+          or (i.line_type = 'combo' and c.is_active and c.deleted_at is null))
+      group by 1 order by 2 desc, 1 limit ${POPULAR_MAX}`
+    return { items: rows.map((r) => ({ key: r.key, lines: r.lines })) }
+  })
+}
+
 export async function getStaff(auth: Auth, branchId?: string) {
   const branch = requireBranch(auth, branchId)
   if (!hasPerm(auth, branch.id, 'order.create_draft')) throw forbidden()
@@ -1493,6 +1520,34 @@ export async function listOrders(
       order by o.service_date desc, o.created_at desc
       limit ${MAX_ROWS}`
 
+    // S74: số trên nút lọc. Đang làm, Chờ xác nhận đếm mọi ngày như khi bấm vào (P41); còn lại theo khoảng ngày đang xem.
+    // Không tính từ khoá tìm, thợ, cách thu.
+    const [count] = await tx<Record<string, number>[]>`
+      select count(*) filter (where d)::int as "all",
+             count(*) filter (where status = 'in_progress')::int as in_progress,
+             count(*) filter (where status = 'awaiting_confirmation')::int as awaiting_confirmation,
+             count(*) filter (where d and status = 'confirmed')::int as confirmed,
+             count(*) filter (where d and status = 'cancelled')::int as cancelled,
+             count(*) filter (where d and status in ('awaiting_confirmation', 'confirmed') and net_amount > paid)::int
+               as unpaid
+      from (
+        select o.status, o.net_amount, o.service_date between ${from}::date and ${to}::date as d,
+               coalesce((select sum(p.amount) from payments p
+                         where p.order_id = o.id and p.voided_at is null), 0) as paid
+        from orders o
+        where o.branch_id = ${branch.id}
+          and (o.service_date between ${from}::date and ${to}::date
+               or o.status in ('in_progress', 'awaiting_confirmation'))
+      ) x`
+    const counts: Record<OrderFilter, number> = {
+      all: count?.all ?? 0,
+      in_progress: count?.inProgress ?? 0,
+      awaiting_confirmation: count?.awaitingConfirmation ?? 0,
+      confirmed: count?.confirmed ?? 0,
+      unpaid: count?.unpaid ?? 0,
+      cancelled: count?.cancelled ?? 0,
+    }
+
     const ids = rows.map((r) => r.id)
     const allocs = ids.length
       ? await tx<{ orderId: string; staffUserId: string; amount: number }[]>`
@@ -1588,6 +1643,6 @@ export async function listOrders(
         .map(([userId, amount]) => ({ userId, name: n.get(userId) ?? '—', amount }))
         .sort((a, b) => b.amount - a.amount),
     }
-    return { items, summary, from, to, today, readAll, revenueAll, allDates }
+    return { items, summary, counts, from, to, today, readAll, revenueAll, allDates }
   })
 }

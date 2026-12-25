@@ -54,6 +54,8 @@ export type OrderList = {
     dueAmount: number | null
     byStaff: { userId: string; name: string; amount: number }[]
   }
+  /** Số đơn của từng nút lọc (S74) */
+  counts: Record<OrderFilterValue, number>
   from: string
   to: string
   today: string
@@ -100,6 +102,16 @@ export function useCatalog() {
     queryKey: ['catalog'],
     queryFn: () => api<Catalog>('/api/catalog'),
     staleTime: 5 * 60_000,
+  })
+}
+
+/** S67: món hay dùng 30 ngày gần nhất, nhiều trước. Khoá "s:<id>" là dịch vụ, "c:<id>" là combo. */
+export function usePopular(enabled = true) {
+  return useQuery({
+    queryKey: ['catalog', 'popular'],
+    queryFn: () => api<{ items: { key: string; lines: number }[] }>('/api/catalog/popular'),
+    staleTime: 10 * 60_000,
+    enabled,
   })
 }
 
