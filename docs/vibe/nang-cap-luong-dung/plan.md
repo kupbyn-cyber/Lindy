@@ -76,7 +76,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật tài khoản Nhung: thợ A + món 1, thợ B + món 2, lưu, đọc API thấy món 1 của A, món 2 của B; chạm lại ô món 1 vẫn bỏ được.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 3 — Món làm thêm chọn bằng nút chạm
+### ☑ Gói 3 — Món làm thêm chọn bằng nút chạm
 - Mục tiêu: thêm Đá, Sticker, Nhũ… không phải gõ chữ.
 - File: tạo `tests/unit/extras.test.ts` · sửa `src/lib/extras.ts`, `src/components/don-hang/PriceSheet.tsx`, `src/components/don-hang/QuickPick.tsx`, `src/components/don-hang/OrderEditor.tsx`
 - Các bước:
@@ -203,3 +203,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:29 · ☑ Gói 6
 - 26/12 00:34 · ☑ Gói 2a · chạy thật luôn hộp thu của gói 5: đạt
 - 26/12 00:36 · ☑ Gói 2b · nút Áp thợ đặt ở Trong đơn để ô món không bị đẩy
+- 26/12 00:37 · ☑ Gói 3 · bảng chọn đặt ở ExtraSheet.tsx, dùng lại ô mức tiền của PriceSheet

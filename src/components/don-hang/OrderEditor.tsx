@@ -21,6 +21,7 @@ import {
   useToast,
 } from '~/components/ui'
 import { ApiError, api } from '~/lib/api'
+import type { ExtraItem } from '~/lib/extras'
 import { TICKETS_ENABLED } from '~/lib/features'
 import { defaultStaffOf, reassignable, sameStaff } from '~/lib/line-staff'
 import { useBranch, useCan, useMe } from '~/lib/me'
@@ -41,6 +42,7 @@ import {
 import { LEVEL_NOTE, lookupOf, type OrderDetail, refreshHome, useCatalog, useStaff } from '~/lib/orders'
 import { LABEL_TONE } from '~/lib/status-tone'
 import { addDays, formatIsoDate, toLocalDate } from '~/lib/time'
+import { ExtraPick, ExtraSheet } from './ExtraSheet'
 import { PriceSheet, type PriceTarget } from './PriceSheet'
 import {
   CustomerPicker,
@@ -113,6 +115,7 @@ export function OrderEditor(props: {
   )
   /** Món đang mở bảng số lượng, giá (S67) */
   const [pricing, setPricing] = useState<PriceTarget | null>(null)
+  const [extra, setExtra] = useState<ExtraItem | null>(null)
   const [priceEdit, setPriceEdit] = useState<Set<string>>(new Set())
   const [adjustReason, setAdjustReason] = useState('')
   const confirmedEdit = props.order?.status === 'confirmed'
@@ -479,6 +482,16 @@ export function OrderEditor(props: {
             <h2 className="overline m-0 px-4 text-ink-muted">Hay dùng</h2>
             <QuickPick entries={entries} counts={pickedCounts} disabled={!staff.data} onPick={toggleEntry} />
           </section>
+          <section className="flex flex-col gap-2">
+            <h2 className="overline m-0 px-4 text-ink-muted">Làm thêm</h2>
+            <ExtraPick
+              catalog={catalog.data}
+              lines={draft.items}
+              disabled={!staff.data}
+              onPick={setExtra}
+              onOther={() => setSheet('custom')}
+            />
+          </section>
           <section className="flex flex-col gap-2" aria-label="Tìm dịch vụ">
             <ServiceChecklist
               catalog={catalog.data}
@@ -487,10 +500,9 @@ export function OrderEditor(props: {
               onToggle={toggleEntry}
               onAddAgain={(e) => (e.ask ? askPrice(e) : addPicked([{ kind: e.kind, id: e.id }]))}
             />
-            <div className="grid grid-cols-2 gap-2 px-4">
-              <Button onClick={() => setSheet('surcharge')}>Phụ thu</Button>
-              <Button onClick={() => setSheet('custom')}>Khác</Button>
-            </div>
+            <Button className="mx-4" icon="plus" onClick={() => setSheet('surcharge')}>
+              Phụ thu
+            </Button>
           </section>
         </>
       ) : null}
@@ -729,6 +741,13 @@ export function OrderEditor(props: {
           const i = draft.items.findIndex((l) => l.key === pricing?.line?.key)
           if (i >= 0) removeLine(i)
         }}
+      />
+      <ExtraSheet
+        item={extra}
+        onClose={() => setExtra(null)}
+        onAdd={(x) =>
+          setItems((items) => [...items, { key: newKey(), ...x, staff: defaultStaff, by: defaultStaff }])
+        }
       />
       <CustomerPicker
         open={sheet === 'customer'}
