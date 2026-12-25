@@ -9,16 +9,16 @@
 Giao diện ổn nhưng thứ tự và số chạm chưa khớp cách quán làm: combo chiếm 54% doanh thu mà nằm cuối màn lên đơn; ít nhất 214 dòng gõ tay trong 299 đơn tháng 12; Chốt quỹ là màn cụt; lịch chưa có ngày âm.
 
 ## Đổi
-- [ ] **Lên đơn (mẫu 1A).** Nhóm Hay dùng 8 món trên cùng, tự xếp theo 30 ngày gần nhất; tổng tiền trên nút Làm xong; khách, ngày, thợ gộp một dòng, chạm Đổi mới mở; bỏ nút Không lưu khỏi hàng nút chính, thoát khi chưa lưu thì hỏi lại. Vẫn tìm và mở được mọi nhóm dịch vụ.
-- [ ] **Món làm thêm.** Chạm chọn món, chạm chọn mức tiền, tính theo cả bộ hoặc từng ngón; có Số khác và Khác để nhập món lạ.
-- [ ] **Lịch âm ở màn Ngày.** Ngày âm chữ nhỏ dưới từng ngày; mùng 1 ghi kèm tháng ("1/12"); mùng 1 và rằm tô đỏ; dòng ngày đang chọn ghi thêm ngày âm.
-- [ ] **Lịch Tuần (mẫu A).** Danh sách theo ngày, đọc đủ tên, giờ, dịch vụ; ngày đông hiện 5 lịch rồi Xem thêm; tiêu đề ngày có ngày âm.
-- [ ] **Tổng quan của chủ.** Doanh thu, Cần xử lý (hiện sẵn từng việc, có nút), khách sắp tới, biểu đồ.
-- [ ] **Tổng quan của thợ.** Giữ bố cục cũ, thêm nhắc Ra ca.
-- [ ] **Thu tiền.** Bỏ chọn sẵn Chuyển khoản, buộc chạm Chuyển khoản hoặc Tiền mặt. Quán có thu tiền mặt.
-- [ ] **Ẩn Chốt quỹ** cùng ô Tiền trong quỹ và lời nhắc chốt quỹ ở Tổng quan.
-- [ ] **Danh sách đơn.** Lọc trạng thái thành nút có số đếm.
-- [ ] **Lỗi nhỏ từ đợt 4/12.** Vùng bấm link Chấm công và Mở lịch; nút chọn file ở Nhập dữ liệu cũ; giờ bị ngắt dòng ở chi tiết lịch; màn rộng giới hạn cột 640px.
+- [x] **Lên đơn (mẫu 1A).** Nhóm Hay dùng 8 món trên cùng, tự xếp theo 30 ngày gần nhất; tổng tiền trên nút Làm xong; khách, ngày, thợ gộp một dòng, chạm Đổi mới mở; bỏ nút Không lưu khỏi hàng nút chính, thoát khi chưa lưu thì hỏi lại. Vẫn tìm và mở được mọi nhóm dịch vụ.
+- [x] **Món làm thêm.** Chạm chọn món, chạm chọn mức tiền, tính theo cả bộ hoặc từng ngón; có Số khác và Khác để nhập món lạ.
+- [x] **Lịch âm ở màn Ngày.** Ngày âm chữ nhỏ dưới từng ngày; mùng 1 ghi kèm tháng ("1/12"); mùng 1 và rằm tô đỏ; dòng ngày đang chọn ghi thêm ngày âm.
+- [x] **Lịch Tuần (mẫu A).** Danh sách theo ngày, đọc đủ tên, giờ, dịch vụ; ngày đông hiện 5 lịch rồi Xem thêm; tiêu đề ngày có ngày âm.
+- [x] **Tổng quan của chủ.** Doanh thu, Cần xử lý (hiện sẵn từng việc, có nút), khách sắp tới, biểu đồ.
+- [x] **Tổng quan của thợ.** Giữ bố cục cũ, thêm nhắc Ra ca.
+- [x] **Thu tiền.** Bỏ chọn sẵn Chuyển khoản, buộc chạm Chuyển khoản hoặc Tiền mặt. Quán có thu tiền mặt.
+- [x] **Ẩn Chốt quỹ** cùng ô Tiền trong quỹ và lời nhắc chốt quỹ ở Tổng quan.
+- [x] **Danh sách đơn.** Lọc trạng thái thành nút có số đếm.
+- [x] **Lỗi nhỏ từ đợt 4/12.** Vùng bấm link Chấm công và Mở lịch; nút chọn file ở Nhập dữ liệu cũ; giờ bị ngắt dòng ở chi tiết lịch; màn rộng giới hạn cột 640px.
 
 ## Giữ nguyên
 - Lịch Ngày: mở từ 8:00, ô lịch ghi đủ giờ, phần đầu trang như cũ. Vì vậy bỏ 2 mục của đợt 4/12: ô hẹp chỉ ghi giờ bắt đầu, và mờ hai mép hàng ngày.
@@ -36,7 +36,7 @@ Giao diện ổn nhưng thứ tự và số chạm chưa khớp cách quán làm
 - Thêm món Đá không phải gõ chữ nào.
 - Chưa chạm cách thu thì không lưu được khoản thu.
 - Không còn lối vào hay lời nhắc Chốt quỹ; QR vẫn hiện khi chọn Chuyển khoản.
-- Lint, typecheck, test, build đều đạt; thử trên iPhone thật.
+- Lint, typecheck, test, build đều đạt (đã đạt 26/12/2026); thử trên iPhone thật (chưa làm).
 - Sau 2 tuần, so lại: dòng gõ tay mỗi đơn (0,7), đơn gắn cờ giá (55%), ngày công thiếu giờ ra ca (28%).
 
 ## Giả định

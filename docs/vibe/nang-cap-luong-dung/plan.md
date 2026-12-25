@@ -154,7 +154,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật: số trên nút bằng số dòng sau khi bấm; 1440px nội dung rộng 640px; 390px không đổi.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 9 — Tài liệu và kiểm tra cuối
+### ☑ Gói 9 — Tài liệu và kiểm tra cuối
 - Mục tiêu: ghi quyết định, kiểm toàn bộ.
 - File: sửa `docs/DECISIONS.md`, `docs/OPEN_QUESTIONS.md`, `design/design-system/README.md`, `CLAUDE.md`, `docs/CHAY_LOCAL.md`, `docs/vibe/nang-cap-luong-dung/*`
 - Các bước:
@@ -207,3 +207,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:39 · ☑ Gói 4 · thêm: món đã có ở Làm thêm không lặp lại ở Hay dùng
 - 26/12 00:42 · ☑ Gói 7 · Khách sắp tới bỏ khách đang làm (đã có đơn)
 - 26/12 00:44 · ☑ Gói 8
+- 26/12 00:55 · ☑ Gói 9 · 557/557 test, 280 lượt màn không tràn

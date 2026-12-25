@@ -24,6 +24,14 @@ Cập nhật: 13/10/2026 sau Đợt 5. Trả lời xong câu nào thì chuyển 
 - Thử trên iPhone thật: vuốt trái/phải đổi ngày, chụm hai ngón phóng to lịch, hộp thoại nút X, trang chủ (cả tài khoản thợ), chế độ tối.
 - Trên Mắt Bão: Thêm → Dữ liệu dùng thử → "Xoá dữ liệu hiện có rồi nạp gói thử" cho cả quán thử; xong thì "Xoá, bắt đầu dùng thật", nhập hồ sơ nhân viên thật (S17) và mở sổ tiền thật. Bật sao lưu Vibe Host trước khi bấm xoá.
 
+## 2c. Sau Nâng cấp luồng dùng (S67–S74)
+
+- **Bảng giá món làm thêm.** Muốn báo cáo sạch, Linh lập nhóm "Làm thêm" ở Danh mục dịch vụ. Nhập đủ các món một lượt: có món đầu tiên là danh sách nút mặc định biến mất. "Mm" hay gõ tay có phải là Mắt mèo không?
+- **Lịch Tuần gần giống tab Danh sách.** Dùng thử hai tuần rồi quyết có gộp không.
+- Thử trên iPhone thật: vuốt quay lại khi đơn chưa lưu, thanh nút hai dòng ở màn đơn (cả khi mở bàn phím), QR khi chọn Chuyển khoản, bảng số lượng và giá, ngày âm ở máy nhỏ.
+- **Đo lại sau hai tuần dùng thật** (mốc tháng 12/2026): số dòng gõ tay mỗi đơn 0,7; đơn gắn cờ giá 55%; ngày công thiếu giờ ra ca 28%.
+- Test `tests/integration/backup.test.ts` có lúc báo lỗi tuỳ thứ tự chạy: bản sao lưu gồm bảng `print_stations` có cột `token_hash`. Có từ trước đợt này; cần quyết bỏ cột đó khỏi bản sao lưu không.
+
 ## 3. Sau phản biện Đợt 3 (chờ anh quyết)
 
 - **P62 — trả tip trước khi đối soát sao kê:** hiện Nhung trả tip tiền mặt cho thợ được ngay khi tip vừa ghi (tip ghi vào tài khoản ngân hàng, hiện ở "chuyển khoản chưa đối soát" khi chốt quỹ). Giữ như vậy, hay chỉ cho trả tip đã khớp sao kê (an toàn hơn, cuối ngày chậm hơn)?

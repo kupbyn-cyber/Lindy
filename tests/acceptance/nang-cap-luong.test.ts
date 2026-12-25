@@ -97,6 +97,10 @@ describe('S67 — món hay dùng', () => {
 describe('S74 — số trên nút lọc đơn', () => {
   it('khớp số dòng khi bấm từng nút, với chủ và với thợ', async () => {
     const day = addDays(today, -3)
+    const counts = async () =>
+      (await listOrders(auth('linh'), { from: day, to: day, withCounts: true })).counts!
+    // DB test có thể còn đơn của lần chạy trước: so phần tăng thêm
+    const before = await counts()
     await order('nhung', [svc('CB02', 'nhung')], day)
     const unpaid = await order('nhung', [svc('CB02', 'nhung')], day)
     await markDone(auth('nhung'), unpaid.id, unpaid.version)
@@ -108,7 +112,7 @@ describe('S74 — số trên nút lọc đơn', () => {
     await cancelOrder(auth('linh'), off.id, off.version, 'thử huỷ')
 
     for (const k of ['linh', 'trang'] as const) {
-      const counts = (await listOrders(auth(k), { from: day, to: day, withCounts: true })).counts!
+      const shown = (await listOrders(auth(k), { from: day, to: day, withCounts: true })).counts!
       for (const f of [
         'all',
         'in_progress',
@@ -118,11 +122,11 @@ describe('S74 — số trên nút lọc đơn', () => {
         'cancelled',
       ] as const) {
         const list = await listOrders(auth(k), { from: day, to: day, filter: f })
-        expect(`${k} ${f} ${counts[f]}`).toBe(`${k} ${f} ${list.items.length}`)
+        expect(`${k} ${f} ${shown[f]}`).toBe(`${k} ${f} ${list.items.length}`)
       }
     }
-    const linh = (await listOrders(auth('linh'), { from: day, to: day, withCounts: true })).counts!
-    expect(linh.cancelled).toBe(1)
-    expect(linh.unpaid).toBe(1)
+    const after = await counts()
+    expect(after.cancelled - before.cancelled).toBe(1)
+    expect(after.unpaid - before.unpaid).toBe(1)
   })
 })

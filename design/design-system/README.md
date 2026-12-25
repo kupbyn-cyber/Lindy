@@ -57,6 +57,9 @@ LINDY OS là app quản lý nội bộ của Lindy Nailash Studio, dùng chủ y
 - Hộp xác nhận và bottom sheet đóng bằng nút X ở góc phải trên (S05); không có nút “Thôi”, “Đóng”.
 - Danh sách dùng `OrderRow` liền nhau, ngăn bằng `line`; không bọc từng dòng trong thẻ riêng.
 - Không có bảng cuộn ngang trên điện thoại; bảng dài chuyển thành danh sách dòng.
+- Màn từ 768px: nội dung, thanh trên, thanh dưới, thanh nút, bottom sheet theo một cột 640px canh giữa (S74).
+- Ô chọn món `lo-pick`: lưới hai cột, cao từ 62px, đang chọn thì nền `accent-soft`, viền `accent`, dấu tích góc phải (S67). Lựa chọn ngắn (thợ, mức tiền, bộ lọc) dùng `lo-toggle`; hàng dài thì `lo-chips` vuốt ngang.
+- Thanh nút màn lên đơn (`lo-actionbar has-note`) có thêm một dòng tóm tắt món; đơn có lỗi thì dòng này ghi lỗi.
 - Luôn chừa `env(safe-area-inset-top)` và `env(safe-area-inset-bottom)` cho tai thỏ và thanh home.
 
 ## Bo góc, viền, bóng

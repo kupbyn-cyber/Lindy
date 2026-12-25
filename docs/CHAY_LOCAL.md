@@ -48,6 +48,15 @@ Mở http://localhost:3000. `bun run dev` tự bật PostgreSQL nhúng trước 
 6. Đơn đã xác nhận: **Lập phiếu xử lý** (sửa miễn phí trong hạn, tính phí, ưu đãi bill sau); **Sửa đơn** cần lý do. Ưu đãi bù khiếu nại hiện ở đơn sau của khách đó, bấm "Áp ưu đãi".
 7. Tab **Khách**: tìm tên/SĐT, hồ sơ, lịch sử đơn; Nhung, Linh sửa tên/SĐT. Form lịch có "Chọn khách có sẵn".
 
+## Thử màn lên đơn (S67–S70)
+
+1. `trang@lindy.test` → mở lịch hôm nay → **Khách đã đến · Tạo đơn**: 8 món hay dùng ở ngay màn đầu; chạm một combo → nút hiện "Làm xong · <tổng>"; chạm lại là bỏ.
+2. Chạm **Mắt mèo** → chọn 10 ngón, giá → Thêm. Chạm lại → Cập nhật hoặc Bỏ món.
+3. **Làm thêm** → Đá → 30k → Thêm. Sticker → Từng ngón → 5 ngón.
+4. Chưa lưu mà bấm tab khác hoặc vuốt quay lại → hỏi "Bỏ thay đổi chưa lưu?". Huỷ đơn: cuối trang **Xem đơn, huỷ đơn**.
+5. **Làm xong** → hộp Ghi tiền thu: phải chạm Chuyển khoản hoặc Tiền mặt mới lưu được.
+6. `nhung@lindy.test`: chọn thợ A, thêm món; chọn thợ B, thêm món khác → món đầu vẫn của A.
+
 ## Thử sổ tiền và cọc Tết (Đợt 3A)
 
 `bun scripts/demo-data.ts` tạo sẵn mùa cọc thử "Tết (demo)" 10 ngày từ hôm nay và 3 lịch: chưa cọc, cọc chờ xác nhận, đã nhận cọc.
@@ -58,19 +67,19 @@ Mở http://localhost:3000. `bun run dev` tự bật PostgreSQL nhúng trước 
 4. `nhung@lindy.test` → mở lịch có "Cọc chờ xác nhận" → **Xác nhận tiền đã vào** → tiền vào Sổ tiền.
 5. Lịch có cọc → **Khách đã đến · Tạo đơn** → chọn dịch vụ → **Làm xong**: cọc tự trừ vào bill, còn phải thu = bill − cọc.
 6. Lịch có cọc → Khách báo huỷ → Huỷ lịch (Linh, Nhung, Chin) → app gợi ý **Hoàn cọc** (báo trước ≥ 12 tiếng) hoặc **Giữ cọc**. Làm khác gợi ý phải ghi lý do và vào Cần xem lại của Linh.
-7. **Tổng quan** (Linh, Nhung): Tiền trong quỹ, Cọc Tết; **Báo cáo**: doanh thu cọc khách bỏ hẹn tách riêng.
+7. **Tổng quan** (Linh, Nhung): Cọc Tết; **Báo cáo**: doanh thu cọc khách bỏ hẹn tách riêng.
 
 ## Thử thu chi và chốt quỹ (Đợt 3B-1)
 
 1. `trang@lindy.test` → **Thêm → Thu chi → + Đề nghị chi** (nhóm, số tiền, nội dung). Thợ chỉ thấy phiếu của mình.
 2. `nhung@lindy.test` → Thu chi → **Chờ duyệt** → mở phiếu → **Duyệt** → **Chờ chi** → **Đã chi** (tiền mặt / chuyển khoản). Phiếu trên 1.000.000đ hoặc tiền nhà, lương thưởng, máy móc, sửa chữa: chỉ Linh duyệt.
 3. Linh, Nhung → **Sổ tiền**: **Chuyển nội bộ**; Linh có thêm **Thu khác, vốn, điều chỉnh**. Khoản của tài khoản ngân hàng có nút **Khớp sao kê** (đã khớp thì khoản gốc không huỷ được).
-4. Nhung → **Thêm → Chốt quỹ**: chọn ngày (hôm nay từ 21:00, hoặc hôm qua), xem tiền mặt lý thuyết và việc còn treo, nhập tiền đếm được → **Chốt quỹ**. Lệch thì ghi lý do; app ghi khoản chênh lệch và Linh xem lại. Khoản ghi sau khi chốt tính vào ngày hôm sau.
+4. Chốt quỹ đang ẩn (S71): đặt `CASH_CLOSE_ENABLED = true` trong `src/lib/features.ts` hoặc mở thẳng `/them/chot-ngay`. Chọn ngày (hôm nay từ 21:00, hoặc hôm qua), xem tiền mặt lý thuyết và việc còn treo, nhập tiền đếm được → **Chốt quỹ**. Lệch thì ghi lý do; app ghi khoản chênh lệch và Linh xem lại. Khoản ghi sau khi chốt tính vào ngày hôm sau.
 
 ## Thử tip, hoàn tiền, chứng từ, báo cáo (Đợt 3B-2)
 
 1. `nhung@lindy.test` → đơn đã xác nhận → **Ghi tiền thu** chuyển khoản, ô **Tip khách chuyển thêm** (chia theo phần tiền hoặc khách chỉ định); hoặc **Ghi tip khách chuyển khoản**.
-2. Nhung → **Thêm → Chốt quỹ** → khối **Tip giữ hộ chờ trả thợ** → **Trả tiền mặt**. Thợ thấy tip chờ nhận ở Tổng quan.
+2. Nhung → **Thêm → Sổ tiền** → khối **Tip giữ hộ chờ trả thợ** → **Trả tiền mặt**. Thợ thấy tip chờ nhận ở Tổng quan.
 3. Nhung → đơn đã xác nhận → **Hoàn tiền cho khách** (số tiền, tiền mặt/chuyển khoản, lý do) → phiếu hoàn có **Thêm ảnh chứng từ**. Hoàn hết tiền thu thì **Huỷ đơn** được.
 4. Phiếu chi (Thêm → Thu chi → mở phiếu) có **Thêm ảnh chứng từ**.
 5. `linh@lindy.test` → **Thêm → Cần xem lại**: mọi việc người khác tự làm (tự xác nhận, phiếu hoàn của Nhung, phiếu chi Nhung tự duyệt, lệch quỹ, cọc khác gợi ý) → **Đã xem**.
