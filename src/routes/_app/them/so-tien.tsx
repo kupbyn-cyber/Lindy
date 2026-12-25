@@ -5,6 +5,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { TipsCard } from '~/components/tien/TipsCard'
 import {
   Button,
   ConfirmDialog,
@@ -19,6 +20,7 @@ import {
   useToast,
 } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
+import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useCan } from '~/lib/me'
 import { LEDGER_LABEL } from '~/lib/money-book'
 import { addDays, formatIsoDate, toLocalDate, toLocalTime } from '~/lib/time'
@@ -65,6 +67,7 @@ function Page() {
         <>
           {book.data.book ? <Balances b={book.data} /> : <NotOpened b={book.data} />}
           {book.data.book ? <MoneyActions b={book.data} /> : null}
+          <TipsCard />
           <BankCard b={book.data} />
           <EntryList b={book.data} />
         </>
@@ -545,7 +548,7 @@ function MoneyActions(props: { b: Book }) {
     <div className="flex flex-wrap gap-2 px-4">
       {manage ? <Button onClick={() => setSheet('transfer')}>Chuyển nội bộ</Button> : null}
       {owner ? <Button onClick={() => setSheet('voucher')}>Thu khác, vốn, điều chỉnh</Button> : null}
-      {manage ? (
+      {manage && CASH_CLOSE_ENABLED ? (
         <Link to="/them/chot-ngay" className="lo-btn lo-btn-secondary button-label">
           Chốt quỹ
         </Link>

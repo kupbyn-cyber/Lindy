@@ -6,6 +6,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button, Money, Note, ScreenHeader, StatusChip, useToast } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
+import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useCan } from '~/lib/me'
 import { LABEL_TONE } from '~/lib/status-tone'
 import type { ReviewItem, reviewQueue } from '~/server/review/service'
@@ -123,10 +124,12 @@ function Row(props: { i: ReviewItem }) {
             <Link to="/them/thu-chi" className="lo-link">
               {title}
             </Link>
-          ) : (
+          ) : CASH_CLOSE_ENABLED ? (
             <Link to="/them/chot-ngay" className="lo-link">
               {title}
             </Link>
+          ) : (
+            title
           )}
         </span>
         {i.amount != null ? <Money value={i.amount} /> : null}

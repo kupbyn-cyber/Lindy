@@ -96,7 +96,8 @@ export function OrderView(props: {
   const [error, setError] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [amount, setAmount] = useState<number | null>(null)
-  const [method, setMethod] = useState<'cash' | 'transfer'>('cash')
+  // null: chưa chọn cách thu. Thu tiền phải chạm chọn, không điền sẵn (S70)
+  const [method, setMethod] = useState<'cash' | 'transfer' | null>(null)
   const [payKey, setPayKey] = useState('')
   const [ticketOpen, setTicketOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
@@ -106,8 +107,7 @@ export function OrderView(props: {
     setError(null)
     if (x?.kind === 'payment') {
       setAmount(collectSuggestion(d) || null)
-      // Phần lớn khách chuyển khoản: mở là hiện QR luôn (S29)
-      setMethod('transfer')
+      setMethod(null)
     }
     if (x?.kind === 'refund') {
       setAmount(null)
@@ -128,6 +128,7 @@ export function OrderView(props: {
   async function run(direct?: Exclude<Dialog, null>) {
     const action = direct ?? dialog
     if (!action) return
+    if ((action.kind === 'payment' || action.kind === 'refund') && !method) return
     setBusy(true)
     setError(null)
     try {
@@ -176,7 +177,7 @@ export function OrderView(props: {
       // Xác nhận xong mà còn phải thu → mở luôn ô ghi tiền (Nhung xác nhận bill và ghi thanh toán)
       if (action.kind === 'confirm' && collectSuggestion(next) > 0 && next.can.recordPayment) {
         setAmount(collectSuggestion(next))
-        setMethod('transfer')
+        setMethod(null)
         setPayKey(crypto.randomUUID())
         setDialog({ kind: 'payment' })
       } else {
@@ -213,7 +214,7 @@ export function OrderView(props: {
         setText('')
         setError(null)
         setAmount(collectSuggestion(next))
-        setMethod('transfer')
+        setMethod(null)
         setPayKey(crypto.randomUUID())
         setDialog({ kind: 'payment' })
       } else {
@@ -816,6 +817,7 @@ export function OrderView(props: {
           dialog?.kind === 'refund'
         }
         busy={busy}
+        confirmDisabled={dialog?.kind === 'payment' && !method}
         onConfirm={() => void run()}
         onCancel={() => setDialog(null)}
       >
@@ -843,7 +845,7 @@ export function OrderView(props: {
                 { value: 'cash', label: 'Tiền mặt' },
                 { value: 'transfer', label: 'Chuyển khoản' },
               ]}
-              value={method}
+              value={method ?? ''}
               onChange={(v) => setMethod(v as 'cash' | 'transfer')}
             />
             <MoneyInput label="Số tiền hoàn" value={amount} onValueChange={setAmount} />
@@ -875,16 +877,19 @@ export function OrderView(props: {
                   : `Cọc ${formatVND(d.depositPending)} đang chờ xác nhận, đủ trả phần còn lại.`}
               </Note>
             ) : null}
-            <SegmentedControl
-              ariaLabel="Hình thức"
-              className="w-full"
-              options={[
-                { value: 'transfer', label: 'Chuyển khoản' },
-                { value: 'cash', label: 'Tiền mặt' },
-              ]}
-              value={method}
-              onChange={(v) => setMethod(v as 'cash' | 'transfer')}
-            />
+            <div className="lo-field">
+              <span className="lo-field-label label">Khách trả bằng gì?</span>
+              <SegmentedControl
+                ariaLabel="Khách trả bằng gì"
+                className="w-full"
+                options={[
+                  { value: 'transfer', label: 'Chuyển khoản' },
+                  { value: 'cash', label: 'Tiền mặt' },
+                ]}
+                value={method ?? ''}
+                onChange={(v) => setMethod(v as 'cash' | 'transfer')}
+              />
+            </div>
             <MoneyInput label="Số tiền" value={amount} onValueChange={setAmount} />
             {method === 'transfer' ? <TransferQr order={d} amount={amount} /> : null}
           </>

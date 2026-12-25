@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Button, Money, Note, ScreenHeader, SegmentedControl, TextField } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
+import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useCan } from '~/lib/me'
 import { formatDateTimeShort, formatIsoDate, toLocalDate } from '~/lib/time'
 import type { dayReport, monthReport } from '~/server/reports/service'
@@ -357,26 +358,34 @@ function DayView(props: { q: ReturnType<typeof useQuery<Day>> }) {
       <Staff rows={d.byStaff} />
       <Receipts rows={d.receipts} />
       <Cashflow f={d.cashflow} revenueNet={d.revenue.net} />
-      <Card title={d.tipsHolding.count ? 'Chốt quỹ, tip' : 'Chốt quỹ'}>
-        {d.dayClose ? (
-          <>
-            <Line label="Tiền mặt lý thuyết" value={d.dayClose.expected} />
-            <Line label={`Đếm được (${d.dayClose.closedByName ?? ''})`} value={d.dayClose.counted} />
-            {d.dayClose.difference ? (
-              <Line label={`Chênh lệch: ${d.dayClose.reason ?? ''}`} value={d.dayClose.difference} negative />
-            ) : null}
-          </>
-        ) : (
-          <span className="body text-ink-muted">Ngày này chưa chốt quỹ.</span>
-        )}
-        {/* App bỏ tip (S27): chỉ hiện khi còn tip ghi từ trước chưa trả thợ */}
-        {d.tipsHolding.count ? (
+      {CASH_CLOSE_ENABLED || d.dayClose ? (
+        <Card title="Chốt quỹ">
+          {d.dayClose ? (
+            <>
+              <Line label="Tiền mặt lý thuyết" value={d.dayClose.expected} />
+              <Line label={`Đếm được (${d.dayClose.closedByName ?? ''})`} value={d.dayClose.counted} />
+              {d.dayClose.difference ? (
+                <Line
+                  label={`Chênh lệch: ${d.dayClose.reason ?? ''}`}
+                  value={d.dayClose.difference}
+                  negative
+                />
+              ) : null}
+            </>
+          ) : (
+            <span className="body text-ink-muted">Ngày này chưa chốt quỹ.</span>
+          )}
+        </Card>
+      ) : null}
+      {/* App bỏ tip (S27): chỉ hiện khi còn tip ghi từ trước chưa trả thợ */}
+      {d.tipsHolding.count ? (
+        <Card title="Tip">
           <Line
             label={`Tip giữ hộ chưa trả thợ (${d.tipsHolding.count} khoản, hiện tại)`}
             value={d.tipsHolding.amount}
           />
-        ) : null}
-      </Card>
+        </Card>
+      ) : null}
       <Deposits d={d.deposits} period="trong ngày" />
       <Appointments a={d.appointments} />
     </>

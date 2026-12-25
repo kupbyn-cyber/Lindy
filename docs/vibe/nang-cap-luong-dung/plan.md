@@ -100,7 +100,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật: chọn một món rồi bấm tab Lịch → hộp hỏi; X → còn nguyên món; Bỏ → sang Lịch. Chưa đổi gì thì sang thẳng. Làm xong không hiện hộp. Từ đơn Đang làm vẫn tới được nút Huỷ đơn.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 5 — Thu tiền buộc chọn cách thu; ẩn Chốt quỹ
+### ☑ Gói 5 — Thu tiền buộc chọn cách thu; ẩn Chốt quỹ
 - Mục tiêu: tiền mặt không bị ghi nhầm thành chuyển khoản; không còn lối vào Chốt quỹ.
 - File: tạo `src/components/tien/TipsCard.tsx` · sửa `src/routes/_app/them/chot-ngay.tsx`, `src/lib/features.ts`, `src/components/ui/index.tsx` (`ConfirmDialog` thêm `confirmDisabled`), `src/components/don-hang/OrderView.tsx`, `src/routes/_app/them/index.tsx`, `src/routes/_app/them/so-tien.tsx`, `src/routes/_app/them/bao-cao.tsx`, `src/routes/_app/them/can-xem-lai.tsx`, `src/routes/_app/index.tsx`
 - Các bước:
@@ -196,3 +196,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 
 ## Nhật ký triển khai
 - 26/12 00:26 · ☑ Gói 1
+- 26/12 00:27 · ☑ Gói 5 · chạy thật cùng gói 2a

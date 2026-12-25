@@ -5,6 +5,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ConfirmDialog, Icon, ScreenHeader, StatusChip } from '~/components/ui'
 import { api } from '~/lib/api'
+import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useBranch, useCan, useMe } from '~/lib/me'
 import { disableThisDevice } from '~/lib/push-client'
 import { LABEL_TONE } from '~/lib/status-tone'
@@ -88,7 +89,7 @@ function MorePage() {
           {
             to: '/them/chot-ngay',
             label: 'Chốt quỹ',
-            show: can('cashbook.manage'),
+            show: CASH_CLOSE_ENABLED && can('cashbook.manage'),
             badge: a?.closeOverdue ? `Chưa chốt ${formatIsoDate(a.closeOverdue).slice(0, 5)}` : null,
           },
           {

@@ -10,6 +10,7 @@ import { AttentionPanel, useAttention } from '~/components/lich/AttentionPanel'
 import { TodaySummary } from '~/components/lich/TodaySummary'
 import { cx, Icon, Money, ScreenHeader, SegmentedControl } from '~/components/ui'
 import { api } from '~/lib/api'
+import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useCan, useMe } from '~/lib/me'
 import { formatVND } from '~/lib/money'
 import { formatIsoDate, formatYearMonth, weekdayLong } from '~/lib/time'
@@ -87,11 +88,11 @@ function Overview() {
       {f ? (
         <Tiles
           h={f}
-          money={d?.money}
+          money={CASH_CLOSE_ENABLED ? d?.money : null}
           myPay={d?.myPay}
           month={month}
           closeOverdue={d?.attention.closeOverdue}
-          waitMoney={q.isPending && can('money_accounts.read_balance')}
+          waitMoney={CASH_CLOSE_ENABLED && q.isPending && can('money_accounts.read_balance')}
           waitPay={q.isPending && can('payroll.read_own')}
         />
       ) : s.isError ? null : (
@@ -430,7 +431,7 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean }) {
     a.reviewTotal
       ? { key: 'rv', to: '/them/can-xem-lai', text: `${a.reviewTotal} mục cần Linh xem lại` }
       : null,
-    a.closeOverdue
+    CASH_CLOSE_ENABLED && a.closeOverdue
       ? { key: 'co', to: '/them/chot-ngay', text: `Chưa chốt quỹ ngày ${formatIsoDate(a.closeOverdue)}` }
       : null,
     a.expensesToApprove
@@ -440,7 +441,7 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean }) {
       ? { key: 'ep', to: '/them/thu-chi', text: `${a.expensesToPay} phiếu đã duyệt chờ chi tiền` }
       : null,
     d.money && a.tipsPending
-      ? { key: 'tp', to: '/them/chot-ngay', text: `Tip giữ hộ chưa trả thợ: ${formatVND(a.tipsPending)}` }
+      ? { key: 'tp', to: '/them/so-tien', text: `Tip giữ hộ chưa trả thợ: ${formatVND(a.tipsPending)}` }
       : null,
     a.pendingDays
       ? {

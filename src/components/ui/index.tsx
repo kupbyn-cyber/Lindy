@@ -389,6 +389,8 @@ export function ConfirmDialog(props: {
   title: string
   children?: ReactNode
   confirmLabel: string
+  /** Còn thiếu thông tin: nút xác nhận tắt */
+  confirmDisabled?: boolean
   danger?: boolean
   busy?: boolean
   onConfirm: () => void
@@ -415,6 +417,7 @@ export function ConfirmDialog(props: {
           block
           variant={props.danger ? 'danger' : 'primary'}
           loading={props.busy}
+          disabled={props.confirmDisabled}
           onClick={props.onConfirm}
         >
           {props.confirmLabel}
