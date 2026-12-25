@@ -6,7 +6,7 @@ import { Clock, Search as SearchIcon, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppointmentForm } from '~/components/lich/AppointmentForm'
 import { DayHeader } from '~/components/lich/DayHeader'
-import { AppointmentRows, DateStrip, DayTimeline, GroupedList, WeekGrid } from '~/components/lich/views'
+import { AppointmentRows, DateStrip, DayTimeline, GroupedList, WeekList } from '~/components/lich/views'
 import { Button, Icon, IconButton, ScreenHeader, SegmentedControl } from '~/components/ui'
 import { errorText } from '~/lib/api'
 import { FILTERS, type Filter, useAppointments, useBookingSettings } from '~/lib/appointments'
@@ -177,11 +177,12 @@ function SchedulePage() {
               />
             </>
           ) : view === 'tuan' ? (
-            <WeekGrid
+            <WeekList
               weekStart={range.from}
               today={today}
               items={items}
-              onPickDay={(d) => go({ view: undefined, d })}
+              loading={list.isLoading}
+              compact={filter === 'active'}
               onSwipe={(dir) => go({ d: addDays(date, 7 * dir) })}
             />
           ) : (

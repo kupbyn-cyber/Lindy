@@ -112,7 +112,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật: Làm xong → hộp thu mở, nút Lưu tắt; chạm Tiền mặt → lưu được, đơn ghi "Tiền mặt"; chạm Chuyển khoản → hiện QR (khi có tài khoản).
 - Dừng hỏi anh: Không
 
-### ☐ Gói 6 — Ngày âm; lịch Tuần thành danh sách theo ngày
+### ☑ Gói 6 — Ngày âm; lịch Tuần thành danh sách theo ngày
 - Mục tiêu: nhìn thanh ngày biết ngày âm; đọc được tên khách cả tuần.
 - File: tạo `src/lib/lunar.ts`, `tests/unit/lunar.test.ts` · sửa `src/components/lich/views.tsx` (`DateStrip`, thay `WeekGrid` bằng `WeekList`), `src/components/lich/DayHeader.tsx`, `src/routes/_app/lich/index.tsx`
 - Các bước:
@@ -197,3 +197,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 ## Nhật ký triển khai
 - 26/12 00:26 · ☑ Gói 1
 - 26/12 00:27 · ☑ Gói 5 · chạy thật cùng gói 2a
+- 26/12 00:29 · ☑ Gói 6

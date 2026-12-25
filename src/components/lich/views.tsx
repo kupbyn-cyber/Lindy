@@ -1,10 +1,11 @@
-// Khung xem lịch (bước 1.10–1.11, sửa ở Đợt 6B): thanh ngày kéo ngang, Ngày (trục giờ, cột song song), Tuần,
-// Danh sách. Ô lịch theo thứ tự số khách – tên – SĐT – giờ, kèm dấu chưa cọc (S10). Trục giờ phóng to/thu nhỏ bằng
+// Khung xem lịch (bước 1.10–1.11, sửa ở Đợt 6B): thanh ngày kéo ngang kèm ngày âm (S72), Ngày (trục giờ, cột song
+// song), Tuần (danh sách theo ngày, S72), Danh sách. Ô lịch theo thứ tự số khách – tên – SĐT – giờ, kèm dấu chưa cọc (S10). Trục giờ phóng to/thu nhỏ bằng
 // hai ngón tay, nhớ cỡ trên máy; vuốt trái/phải sang ngày (tuần) bên cạnh. Không cuộn ngang trang.
 import { Link } from '@tanstack/react-router'
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { cx, StatusChip } from '~/components/ui'
+import { cx, Icon, StatusChip } from '~/components/ui'
 import { DEPOSIT_STATE_CHIP, type ListItem, layoutDay, STATUS_LABEL, STATUS_TONE } from '~/lib/appointments'
+import { isLunarSpecial, lunarLabel, lunarShort, toLunar } from '~/lib/lunar'
 import { LABEL_TONE } from '~/lib/status-tone'
 import {
   addDays,
@@ -37,6 +38,7 @@ export function DateStrip(props: { value: string; today: string; onChange: (d: s
       {days.map((d) => {
         const on = d === props.value
         const isToday = d === props.today
+        const lunar = toLunar(d)
         return (
           <button
             key={d}
@@ -44,6 +46,7 @@ export function DateStrip(props: { value: string; today: string; onChange: (d: s
             role="tab"
             aria-selected={on}
             aria-current={on ? 'date' : undefined}
+            aria-label={`${weekdayLong(d)} ${formatIsoDate(d)}, ${lunarLabel(lunar)}`}
             onClick={() => props.onChange(d)}
             className={cx(
               'flex min-h-[46px] min-w-[42px] flex-col items-center justify-center rounded-[var(--radius-md)] border-0',
@@ -59,6 +62,15 @@ export function DateStrip(props: { value: string; today: string; onChange: (d: s
               )}
             >
               {Number(d.slice(8, 10))}
+            </span>
+            {/* Ngày âm: mùng 1 ghi kèm tháng; mùng 1, rằm đỏ đậm (ô đang chọn chỉ đậm, đỏ trên nền nhấn khó đọc) */}
+            <span
+              className={cx(
+                'caption',
+                isLunarSpecial(lunar) ? cx('font-bold!', !on && 'text-danger') : !on && 'text-ink-muted',
+              )}
+            >
+              {lunarShort(lunar)}
             </span>
           </button>
         )
@@ -518,76 +530,131 @@ export function DayTimeline(props: {
   )
 }
 
-// ---------------------------------------------------------------- Tuần: 7 cột hẹp
+// ---------------------------------------------------------------- Tuần: danh sách theo ngày (S72)
 
-export function WeekGrid(props: {
+const WEEK_ROWS = 5
+
+/**
+ * Mỗi ngày một khối, đọc đủ tên, giờ, dịch vụ. Ngày đông hiện 5 lịch rồi "Xem cả N lịch". Tuần này khi không lọc trạng thái
+ * (`compact`): ngày đã qua thu còn dòng tiêu đề, chạm số lịch là mở; hôm nay lấy từ lịch chưa kết thúc. Lọc Đã huỷ, Không
+ * đến thì không thu, để kết quả ở ngày đã qua không bị giấu.
+ */
+export function WeekList(props: {
   weekStart: string
   today: string
   items: ListItem[]
-  onPickDay: (d: string) => void
+  loading: boolean
+  compact: boolean
   onSwipe: (dir: 1 | -1) => void
 }) {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(props.weekStart, i))
   const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  const now = useNowOn(props.today)
   useSwipe(ref, props.onSwipe, props.weekStart)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(props.weekStart, i))
+  const thisWeek = days.includes(props.today)
   return (
-    <div ref={ref} key={props.weekStart} className="lo-day-enter grid grid-cols-7 border-t border-line">
+    <div ref={ref} key={props.weekStart} className="lo-day-enter flex flex-col gap-1">
       {days.map((d) => {
         const list = props.items.filter((it) => it.date === d)
+        const isToday = d === props.today
+        const past = props.compact && thisWeek && d < props.today
+        const full = !!open[d]
+        let from = 0
+        if (isToday && props.compact && now) {
+          const next = list.findIndex((it) => it.endTime > now)
+          from = Math.max(0, Math.min(next < 0 ? list.length : next, list.length - WEEK_ROWS))
+        }
+        const shown = full ? list : past ? [] : list.slice(from, from + WEEK_ROWS)
+        const lunar = toLunar(d)
         return (
-          <div key={d} className="min-w-0 border-r border-line last:border-r-0">
-            <button
-              type="button"
-              onClick={() => props.onPickDay(d)}
-              className={cx(
-                'flex min-h-[44px] w-full flex-col items-center justify-center border-0 border-b border-line bg-transparent text-ink',
-              )}
-              aria-label={`${weekdayLong(d)} ${formatIsoDate(d)}, ${list.length} lịch`}
-            >
-              <span className="caption">{weekdayShort(d)}</span>
-              <span
-                className={cx(
-                  'body-strong min-w-6 rounded-full px-1 text-center',
-                  d === props.today && 'bg-cal-now text-on-cal-now',
-                )}
-              >
-                {Number(d.slice(8, 10))}
-              </span>
-            </button>
-            <div className="flex flex-col gap-0.5 p-0.5">
-              {list.map((it) => (
+          <section key={d}>
+            <div className="flex items-center justify-between gap-2 px-4">
+              <h2 className="m-0 min-w-0">
                 <Link
-                  key={it.id}
-                  to="/lich/$id"
-                  params={{ id: it.id }}
-                  className={cx(blockClass(it), 'relative! block min-h-[34px] px-1!')}
+                  to="/lich"
+                  search={{ d: isToday ? undefined : d }}
+                  className="lo-tap-text body-strong px-0! text-ink no-underline"
                 >
-                  {/* Cột hẹp ~50px: tên hai dòng, 12px, để còn đọc được */}
-                  <span className="line-clamp-2 text-[12px] leading-[15px] font-semibold [overflow-wrap:anywhere]">
-                    {it.guestCount > 1 ? `${it.guestCount} · ` : ''}
-                    {it.name}
-                  </span>
-                  {it.serviceSummary ? (
+                  <span className="min-w-0">
+                    {isToday ? `Hôm nay, ${weekdayLong(d).toLowerCase()}` : weekdayLong(d)}{' '}
+                    {formatIsoDate(d).slice(0, 5)}
                     <span
                       className={cx(
-                        'line-clamp-1 text-[12px] leading-[15px] [overflow-wrap:anywhere]',
-                        calTone(it).sub,
+                        'caption ml-1.5',
+                        isLunarSpecial(lunar) ? 'font-bold! text-danger' : 'font-normal text-ink-muted',
                       )}
                     >
-                      {it.serviceSummary}
+                      {lunarLabel(lunar)}
                     </span>
-                  ) : null}
-                  <span className={cx('block text-[12px] leading-[15px]', calTone(it).sub)}>
-                    {it.startTime}
                   </span>
                 </Link>
-              ))}
-              {list.length === 0 ? <span className="caption py-2 text-center text-ink-muted">—</span> : null}
+              </h2>
+              {past && list.length ? (
+                <button
+                  type="button"
+                  className="lo-tap-text caption gap-1 text-ink-muted"
+                  aria-expanded={full}
+                  onClick={() => setOpen((o) => ({ ...o, [d]: !full }))}
+                >
+                  {list.length} lịch
+                  <Icon name="chevron-right" size={16} className={full ? '-rotate-90' : 'rotate-90'} />
+                </button>
+              ) : (
+                <span className="caption flex-none text-ink-muted">
+                  {props.loading ? 'Đang tải…' : list.length ? `${list.length} lịch` : 'Không có lịch'}
+                </span>
+              )}
             </div>
-          </div>
+            {shown.length ? (
+              <div className="border-t border-line">
+                {shown.map((it) => (
+                  <WeekRow key={it.id} it={it} />
+                ))}
+                {!past && list.length > shown.length ? (
+                  <button
+                    type="button"
+                    className="lo-row lo-row-action justify-center!"
+                    onClick={() => setOpen((o) => ({ ...o, [d]: true }))}
+                  >
+                    <span className="label lo-link">Xem cả {list.length} lịch</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
         )
       })}
     </div>
+  )
+}
+
+function WeekRow(props: { it: ListItem }) {
+  const { it } = props
+  const over = it.status === 'cancelled' || it.status === 'no_show'
+  return (
+    <Link to="/lich/$id" params={{ id: it.id }} className="lo-row lo-row-action justify-start!">
+      <span className="amount w-11 flex-none">{it.startTime}</span>
+      <span
+        aria-hidden="true"
+        className={cx(
+          'w-1 flex-none self-stretch rounded-full',
+          needsDepositBar(it) ? 'bg-cal-deposit-bar' : calTone(it).dot,
+        )}
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cx('body break-words', over && 'text-ink-muted line-through')}>
+          {it.name}
+          {it.guestCount > 1 ? ` · ${it.guestCount} khách` : ''}
+        </span>
+        {it.serviceSummary ? (
+          <span className="caption break-words text-ink-muted">{it.serviceSummary}</span>
+        ) : null}
+      </span>
+      <span className="lo-row-side">
+        <Badges it={it} />
+      </span>
+    </Link>
   )
 }
 

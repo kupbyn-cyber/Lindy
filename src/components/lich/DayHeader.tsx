@@ -1,8 +1,10 @@
-// Thẻ đầu màn Lịch, kiểu xem Ngày (S32): ngày và số lịch; người nghỉ ngày đó nổi bật (đã duyệt, chờ duyệt) để các bạn
+// Thẻ đầu màn Lịch, kiểu xem Ngày (S32): ngày, ngày âm (S72) và số lịch; người nghỉ ngày đó nổi bật (đã duyệt, chờ duyệt) để các bạn
 // chủ động sắp lịch; Cần xử lý (Linh, Nhung, Chin, chỉ hôm nay). Không còn dòng hướng dẫn thao tác.
 import { useQuery } from '@tanstack/react-query'
 import { UserX } from 'lucide-react'
+import { cx } from '~/components/ui'
 import { api } from '~/lib/api'
+import { isLunarSpecial, lunarLabel, toLunar } from '~/lib/lunar'
 import { formatIsoDate, weekdayLong } from '~/lib/time'
 import type { staffOff } from '~/server/attendance/leave'
 import { AttentionPanel } from './AttentionPanel'
@@ -14,12 +16,23 @@ export function DayHeader(props: { date: string; count: number | null; showAtten
     queryKey: ['appointments', 'off', props.date],
     queryFn: () => api<Off>(`/api/appointments/off?date=${props.date}`),
   })
+  const lunar = toLunar(props.date)
   const off = q.data?.off ?? []
   const pending = q.data?.pending ?? []
   return (
     <section className="mx-4 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface-raised">
       <p className="body-strong m-0 px-3 py-2">
-        {weekdayLong(props.date)} {formatIsoDate(props.date).slice(0, 5)} ·{' '}
+        {weekdayLong(props.date)} {formatIsoDate(props.date).slice(0, 5)}
+        <span
+          className={cx(
+            'caption',
+            isLunarSpecial(lunar) ? 'font-bold! text-danger' : 'font-normal text-ink-muted',
+          )}
+        >
+          {' · '}
+          {lunarLabel(lunar)}
+        </span>
+        {' · '}
         {props.count == null ? 'Đang tải…' : `${props.count} lịch`}
       </p>
       {/* Không ai nghỉ thì không hiện dòng nào (S46) */}
