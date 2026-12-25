@@ -90,7 +90,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật: chạm Đá → 30k → Thêm: có dòng "Đá" 30.000đ, tổng cộng đúng, không gõ phím; lưu lại đọc từ API thấy `type: 'custom'`, tên "Đá". Sticker từng ngón 5 ngón → dòng `service` Sticker số lượng 5. Tạo dịch vụ nhóm "Làm thêm" ở danh mục thì nút lấy từ danh mục và mức tiền nằm trong khoảng giá.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 4 — Rời màn khi chưa lưu thì hỏi lại; bỏ nút Không lưu
+### ☑ Gói 4 — Rời màn khi chưa lưu thì hỏi lại; bỏ nút Không lưu
 - Mục tiêu: chạm nhầm không mất món đã chọn, vẫn vào được chỗ huỷ đơn.
 - File: tạo `src/lib/order-draft.ts`, `tests/unit/order-draft.test.ts` · sửa `src/components/don-hang/OrderEditor.tsx`, `src/routes/_app/don-hang/$id.tsx`
 - Các bước:
@@ -204,3 +204,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:34 · ☑ Gói 2a · chạy thật luôn hộp thu của gói 5: đạt
 - 26/12 00:36 · ☑ Gói 2b · nút Áp thợ đặt ở Trong đơn để ô món không bị đẩy
 - 26/12 00:37 · ☑ Gói 3 · bảng chọn đặt ở ExtraSheet.tsx, dùng lại ô mức tiền của PriceSheet
+- 26/12 00:39 · ☑ Gói 4 · thêm: món đã có ở Làm thêm không lặp lại ở Hay dùng

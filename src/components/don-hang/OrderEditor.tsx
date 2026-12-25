@@ -4,11 +4,12 @@
 // "Nháp" là đơn đang soạn trên máy, chưa lưu (K11). S62, S63: sau Làm xong người tạo sửa trong ngày, chỉ thêm được,
 // không giảm thành tiền, không đổi ngày. S64: hàng bán (Kìm) không chọn thợ, không sửa giá, không nhận giảm giá.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
+  ConfirmDialog,
   cx,
   Money,
   MoneyInput,
@@ -21,11 +22,12 @@ import {
   useToast,
 } from '~/components/ui'
 import { ApiError, api } from '~/lib/api'
-import type { ExtraItem } from '~/lib/extras'
+import { type ExtraItem, extraItems } from '~/lib/extras'
 import { TICKETS_ENABLED } from '~/lib/features'
 import { defaultStaffOf, reassignable, sameStaff } from '~/lib/line-staff'
 import { useBranch, useCan, useMe } from '~/lib/me'
 import { formatVND } from '~/lib/money'
+import { type DraftLine, draftMark, draftPayload } from '~/lib/order-draft'
 import {
   type ComputedItem,
   collectSuggestion,
@@ -36,7 +38,6 @@ import {
   levelAtLeast,
   levelOf,
   MAX_QUANTITY,
-  type StaffShare,
   splitProportional,
 } from '~/lib/order-math'
 import { LEVEL_NOTE, lookupOf, type OrderDetail, refreshHome, useCatalog, useStaff } from '~/lib/orders'
@@ -57,8 +58,7 @@ import {
 } from './pickers'
 import { QuickPick } from './QuickPick'
 
-/** by: thợ mặc định lúc thêm dòng, để biết dòng còn nguyên hay đã sửa; dòng tải từ server không có */
-type Line = ItemInput & { key: string; by?: StaffShare[] }
+type Line = DraftLine
 type Draft = { customer: PickedCustomer; serviceDate: string; items: Line[]; discounts: DiscountInput[] }
 
 let seq = 0
@@ -70,18 +70,6 @@ function fromDetail(d: OrderDetail): Draft {
     serviceDate: d.serviceDate,
     items: d.input.items.map((it) => ({ ...it, key: newKey() })),
     discounts: d.input.discounts,
-  }
-}
-
-function payload(d: Draft) {
-  return {
-    customerId: d.customer?.id ?? null,
-    serviceDate: d.serviceDate,
-    items: d.items.map(({ key: _key, by: _by, ...it }) => ({
-      ...it,
-      staff: it.staff.map((s) => (it.staff.length > 1 ? s : { userId: s.userId })),
-    })),
-    discounts: d.discounts,
   }
 }
 
@@ -107,6 +95,8 @@ export function OrderEditor(props: {
     props.order ? fromDetail(props.order) : { customer: null, serviceDate: today, items: [], discounts: [] },
   )
   const [version, setVersion] = useState(props.order?.version ?? 1)
+  // Dấu của bản đã lưu, để biết có gì chưa lưu (S69)
+  const [savedMark, setSavedMark] = useState(() => draftMark(draftPayload(draft)))
   const [busy, setBusy] = useState<null | 'save' | 'done'>(null)
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<OrderDetail | null>(null)
@@ -119,6 +109,15 @@ export function OrderEditor(props: {
   const [priceEdit, setPriceEdit] = useState<Set<string>>(new Set())
   const [adjustReason, setAdjustReason] = useState('')
   const confirmedEdit = props.order?.status === 'confirmed'
+  const dirty = draftMark(draftPayload(draft)) !== savedMark || (confirmedEdit && !!adjustReason.trim())
+  // Rời màn khi còn thay đổi chưa lưu thì hỏi lại: menu dưới, nút quay lại, vuốt quay lại (S69)
+  const [askLeave, setAskLeave] = useState(false)
+  const guard = dirty && !busy
+  const blocker = useBlocker({
+    shouldBlockFn: () => guard,
+    enableBeforeUnload: () => guard,
+    withResolver: true,
+  })
   // Ưu đãi bù khiếu nại còn dùng được của khách đang chọn (bước 2.18); tạm ẩn cùng phiếu xử lý (S28)
   const customerId = draft.customer?.id ?? null
   const compensations = useQuery({
@@ -136,6 +135,11 @@ export function OrderEditor(props: {
   }, [isEdit])
 
   const entries = useMemo(() => catalogEntries(catalog.data), [catalog.data])
+  // Món đã có ở hàng nút Làm thêm thì không lặp lại ở Hay dùng
+  const quickEntries = useMemo(() => {
+    const extras = new Set(extraItems(catalog.data?.services ?? []).map((x) => x.service?.id))
+    return entries.filter((e) => !extras.has(e.id))
+  }, [entries, catalog.data])
   const lookup = useMemo(() => lookupOf(catalog.data), [catalog.data])
   const computed = useMemo(
     () => computeOrder({ items: draft.items, discounts: draft.discounts }, lookup),
@@ -287,13 +291,13 @@ export function OrderEditor(props: {
           method: 'PUT',
           body: {
             version,
-            ...payload(draft),
+            ...draftPayload(draft),
             ...(confirmedEdit ? { adjustReason: adjustReason.trim() } : {}),
           },
         })
       } else {
         const res = await api<{ order: OrderDetail }>('/api/orders', {
-          body: { createRequestId: requestId.current, ...payload(draft) },
+          body: { createRequestId: requestId.current, ...draftPayload(draft) },
         })
         d = res.order
       }
@@ -320,6 +324,7 @@ export function OrderEditor(props: {
       }
       if (isEdit) {
         setVersion(d.version)
+        setSavedMark(draftMark(draftPayload(draft)))
         props.onSaved?.(d, { collectNow })
       } else {
         await navigate({ to: '/don-hang/$id', params: { id: d.id }, replace: true })
@@ -374,7 +379,10 @@ export function OrderEditor(props: {
             <Button
               block
               onClick={() => {
-                setDraft(fromDetail(conflict))
+                const fresh = fromDetail(conflict)
+                setDraft(fresh)
+                setSavedMark(draftMark(draftPayload(fresh)))
+                setAdjustReason('')
                 setVersion(conflict.version)
                 setConflict(null)
               }}
@@ -480,7 +488,12 @@ export function OrderEditor(props: {
         <>
           <section className="flex flex-col gap-2">
             <h2 className="overline m-0 px-4 text-ink-muted">Hay dùng</h2>
-            <QuickPick entries={entries} counts={pickedCounts} disabled={!staff.data} onPick={toggleEntry} />
+            <QuickPick
+              entries={quickEntries}
+              counts={pickedCounts}
+              disabled={!staff.data}
+              onPick={toggleEntry}
+            />
           </section>
           <section className="flex flex-col gap-2">
             <h2 className="overline m-0 px-4 text-ink-muted">Làm thêm</h2>
@@ -674,6 +687,17 @@ export function OrderEditor(props: {
         {error ? <Note tone="danger">{error}</Note> : null}
       </div>
 
+      {isEdit && props.onCancel ? (
+        <button
+          type="button"
+          className="lo-tap-text lo-link label mx-auto"
+          disabled={!!busy}
+          onClick={() => (dirty ? setAskLeave(true) : props.onCancel?.())}
+        >
+          {inlinePicker ? 'Xem đơn, huỷ đơn' : 'Bỏ sửa'}
+        </button>
+      ) : null}
+
       <div className={cx('lo-actionbar', inlinePicker && 'has-note')}>
         {inlinePicker ? (
           <button
@@ -684,11 +708,6 @@ export function OrderEditor(props: {
           >
             {problem ?? summary}
           </button>
-        ) : null}
-        {isEdit && props.onCancel ? (
-          <Button block disabled={!!busy} onClick={props.onCancel}>
-            Không lưu
-          </Button>
         ) : null}
         <Button
           block
@@ -714,6 +733,25 @@ export function OrderEditor(props: {
         ) : null}
       </div>
 
+      <ConfirmDialog
+        open={askLeave || blocker.status === 'blocked'}
+        title="Bỏ thay đổi chưa lưu?"
+        confirmLabel="Bỏ, không lưu"
+        danger
+        onConfirm={() => {
+          if (blocker.status === 'blocked') return blocker.proceed()
+          setAskLeave(false)
+          props.onCancel?.()
+        }}
+        onCancel={() => {
+          blocker.reset?.()
+          setAskLeave(false)
+        }}
+      >
+        <p className="body m-0">
+          Món, giá, thợ vừa đổi trên đơn này sẽ mất. Muốn giữ thì đóng hộp này rồi bấm Lưu.
+        </p>
+      </ConfirmDialog>
       <ServicePicker
         open={sheet === 'services'}
         catalog={catalog.data}
