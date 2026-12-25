@@ -81,6 +81,8 @@ function Page() {
 
   function onFile(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
+    // Xoá giá trị để chọn lại đúng file vừa sửa vẫn đọc lại
+    e.target.value = ''
     if (!f) return
     if (f.size > 2_000_000) {
       setError('File quá lớn (tối đa 2MB). Xuất từng tab tháng.')
@@ -165,10 +167,21 @@ function Page() {
       </div>
 
       <div className="lo-field">
-        <label className="lo-field-label label" htmlFor="legacy-file">
-          File CSV
-        </label>
-        <input id="legacy-file" type="file" accept=".csv,text/csv" className="body" onChange={onFile} />
+        <span className="lo-field-label label">File CSV</span>
+        <div className="relative flex min-w-0 items-center gap-3">
+          {/* Ô gốc của trình duyệt hiện chữ tiếng Anh: ẩn đi, vẫn bấm được bằng bàn phím và trình đọc màn hình */}
+          <input
+            id="legacy-file"
+            type="file"
+            accept=".csv,text/csv"
+            className="lo-file sr-only"
+            onChange={onFile}
+          />
+          <label htmlFor="legacy-file" className="lo-btn lo-btn-secondary button-label shrink-0">
+            Chọn file CSV
+          </label>
+          <span className="body min-w-0 truncate text-ink-muted">{file?.name ?? 'Chưa chọn file'}</span>
+        </div>
       </div>
       {busy === 'preview' ? <p className="body m-0 text-ink-muted">Đang đọc file…</p> : null}
       {error ? <Note tone="danger">{error}</Note> : null}

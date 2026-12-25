@@ -99,7 +99,7 @@ export function AttendanceCard(props: { due?: boolean }) {
     <section className={cx('lo-card flex flex-col gap-2', props.due && 'border-warning! bg-warning-soft!')}>
       <div className="flex items-center justify-between gap-2">
         <span className="overline text-ink-muted">Chấm công hôm nay</span>
-        <Link to="/lich/cham-cong" className="label lo-link">
+        <Link to="/lich/cham-cong" className="lo-tap-text label lo-link -my-3">
           Chấm công
         </Link>
       </div>

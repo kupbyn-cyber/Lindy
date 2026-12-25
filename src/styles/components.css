@@ -845,10 +845,11 @@ select.lo-input {
   display: none;
 }
 
-/* Keyboard focus */
+/* Keyboard focus. lo-file: ô chọn file ẩn, nút đứng ngay sau nhận viền tiêu điểm */
 .lo-btn:focus-visible,
 .lo-seg-item:focus-visible,
 .lo-row-action:focus-visible,
+.lo-file:focus-visible + .lo-btn,
 .lo-toggle:focus-visible,
 .lo-pick:focus-visible,
 .lo-stepper button:focus-visible,
@@ -910,6 +911,28 @@ main:has(.lo-day-screen) {
   }
   to {
     opacity: 1;
+  }
+}
+
+/* Máy tính, máy tính bảng: một cột 640px ở giữa (S74); dưới 768px không đổi. Bản in giữ nguyên khổ giấy */
+@media screen and (min-width: 768px) {
+  body {
+    --lo-side: calc((100% - 640px) / 2);
+  }
+  main {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .lo-appbar,
+  .lo-actionbar {
+    padding-inline: calc(var(--lo-side) + var(--space-4));
+  }
+  .lo-nav {
+    padding-inline: var(--lo-side);
+  }
+  .lo-sheet {
+    left: var(--lo-side);
+    right: var(--lo-side);
   }
 }
 

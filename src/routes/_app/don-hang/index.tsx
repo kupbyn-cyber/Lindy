@@ -2,7 +2,16 @@
 // K09: thợ chỉ thấy đơn mình tạo và đơn có phần mình làm, tổng chỉ có phần của mình.
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Icon, IconButton, Money, Note, ScreenHeader, SegmentedControl, StatusChip } from '~/components/ui'
+import {
+  cx,
+  Icon,
+  IconButton,
+  Money,
+  Note,
+  ScreenHeader,
+  SegmentedControl,
+  StatusChip,
+} from '~/components/ui'
 import { errorText } from '~/lib/api'
 import {
   ORDER_FILTERS,
@@ -54,6 +63,7 @@ function OrdersPage() {
     navigate({ search: (prev: Search) => ({ ...prev, ...patch }), replace: true })
   const dayChoice = date === today ? 'today' : date === addDays(today, -1) ? 'yesterday' : 'other'
   const s = list.data?.summary
+  const counts = list.data?.counts
 
   return (
     <section className="flex flex-col gap-3">
@@ -105,20 +115,24 @@ function OrdersPage() {
             onChange={(e) => setQ(e.target.value)}
           />
         ) : null}
-        <select
-          aria-label="Lọc trạng thái"
-          className="lo-input input-text"
-          value={filter}
-          onChange={(e) =>
-            go({ loc: e.target.value === 'all' ? undefined : (e.target.value as OrderFilterValue) })
-          }
-        >
-          {ORDER_FILTERS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
+        {/* Lọc một chạm, có số đơn (S74): trạng thái không có đơn nào thì ẩn. Đang tìm thì số không còn đúng nên bỏ */}
+        <fieldset className="lo-chips -mx-4 m-0 min-w-0 border-0 px-4 py-0">
+          <legend className="sr-only">Lọc trạng thái</legend>
+          {ORDER_FILTERS.filter((f) => f.value === 'all' || f.value === filter || counts?.[f.value]).map(
+            (f) => (
+              <button
+                key={f.value}
+                type="button"
+                className={cx('lo-toggle', 'label', 'shrink-0', f.value === filter && 'is-on')}
+                aria-pressed={f.value === filter}
+                onClick={() => go({ loc: f.value === 'all' ? undefined : f.value })}
+              >
+                {f.label}
+                {counts && !qd && !review ? ` · ${counts[f.value]}` : ''}
+              </button>
+            ),
+          )}
+        </fieldset>
       </div>
 
       {review ? (

@@ -306,7 +306,10 @@ function DetailPage() {
         <>
           <div className="border-t border-line bg-surface-raised">
             <Row label="Thời gian">
-              {weekdayLong(d.date)} {formatIsoDate(d.date)}, {d.startTime}–{d.endTime}
+              {weekdayLong(d.date)} {formatIsoDate(d.date)},{' '}
+              <span className="whitespace-nowrap">
+                {d.startTime}–{d.endTime}
+              </span>
             </Row>
             <Row label="Số khách">{d.guestCount}</Row>
             {d.phone ? (

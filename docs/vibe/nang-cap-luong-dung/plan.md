@@ -140,7 +140,7 @@ Phần lớn là sắp lại giao diện trên API sẵn có. Server chỉ thêm
   - Chạy thật với giờ giả 20:45: thợ đã vào ca thấy nhắc trên cùng; đã ra ca hoặc chưa vào ca thì không. Linh thấy Cần xử lý trong màn hình đầu (390×844). Đầu màn Lịch Ngày không đổi.
 - Dừng hỏi anh: Không
 
-### ☐ Gói 8 — Danh sách đơn, lỗi nhỏ đợt 4/12, cột 640px
+### ☑ Gói 8 — Danh sách đơn, lỗi nhỏ đợt 4/12, cột 640px
 - Mục tiêu: lọc đơn một chạm; dọn lỗi nhỏ.
 - File: sửa `src/routes/_app/don-hang/index.tsx`, `src/components/cong/AttendanceCard.tsx`, `src/components/lich/TodaySummary.tsx`, `src/routes/_app/them/nhap-du-lieu-cu.tsx`, `src/routes/_app/lich/$id.tsx`, `src/styles/components.css`
 - Các bước:
@@ -206,3 +206,4 @@ Vòng 1 (26/12/2026): 14 lỗi, 1 nghiêm trọng. Đã kiểm với code, nhậ
 - 26/12 00:37 · ☑ Gói 3 · bảng chọn đặt ở ExtraSheet.tsx, dùng lại ô mức tiền của PriceSheet
 - 26/12 00:39 · ☑ Gói 4 · thêm: món đã có ở Làm thêm không lặp lại ở Hay dùng
 - 26/12 00:42 · ☑ Gói 7 · Khách sắp tới bỏ khách đang làm (đã có đơn)
+- 26/12 00:44 · ☑ Gói 8
