@@ -1,6 +1,6 @@
 # Kế hoạch: Nâng cấp luồng dùng
 
-- Trạng thái: Hoàn thành (26/12/2026), chưa gộp main, chưa triển khai, chưa thử iPhone thật
+- Trạng thái: Hoàn thành, đã gộp vào `main` (26/12/2026, anh Đức duyệt lên web); chưa thử iPhone thật
 - Brief: ./brief.md
 - Dự án: LINDY OS (`kupbyn-cyber/lindy`)
 - Nhánh git: vibe/nang-cap-luong-dung
