@@ -51,6 +51,8 @@ type Row = {
   depositPending?: string | null
   depositHeld?: string | null
   depositAny?: boolean | null
+  /** Lịch nhiều khách đang làm: số khách chưa có đơn (listAppointments) */
+  guestsLeft?: number | null
 }
 
 /** Dòng trên lịch: có SĐT (S10 thay B08 phần ô lịch), không có ghi chú (P11). */
@@ -64,6 +66,8 @@ export type ListItem = {
   name: string
   phone: string | null
   guestCount: number
+  /** Số khách chưa có đơn (S75): lịch còn mở là cả nhóm, lịch nhiều khách đang làm là phần chưa lên đơn */
+  guestsLeft: number
   serviceSummary: string | null
   status: ApptStatus
   customerCancelReported: boolean
@@ -161,6 +165,7 @@ function toItem(r: Row, userId: string, tz: string): ListItem {
     name: r.customerDisplayName,
     phone: r.phone,
     guestCount: r.guestCount,
+    guestsLeft: ['pending', 'confirmed', 'arrived'].includes(r.status) ? r.guestCount : (r.guestsLeft ?? 0),
     serviceSummary: r.serviceSummary,
     status: r.status,
     customerCancelReported: r.customerCancelReportedAt != null,
@@ -470,7 +475,12 @@ export async function listAppointments(
     const like = q ? `%${escapeLike(q)}%` : null
 
     const rows = await tx<Row[]>`
-      select a.*, dp.deposit_pending, dp.deposit_held, dp.deposit_any from appointments a ${DEPOSIT_COLS(tx)}
+      select a.*, dp.deposit_pending, dp.deposit_held, dp.deposit_any,
+             -- Qua hàm có sẵn, không đếm thẳng bảng orders: thợ chỉ thấy đơn của mình (K09) nên sẽ đếm thiếu
+             case when a.status = 'in_progress' and a.guest_count > 1 then
+               greatest(0, a.guest_count - (select count(*)::int from app.appointment_orders(a.id) ao
+                                            where ao.status <> 'cancelled')) end as guests_left
+      from appointments a ${DEPOSIT_COLS(tx)}
       where branch_id = ${branch.id}
         and (${from}::timestamptz is null or start_at >= ${from})
         and (${to}::timestamptz is null or start_at < ${to})
@@ -512,12 +522,12 @@ export async function attentionList(auth: Auth, branchId?: string) {
         and (a.customer_cancel_reported_at is not null or ${isOverdue(tx)})
         and a.end_at > now() - interval '7 days'
       order by a.start_at limit 200`
-    // Lịch cần cọc còn việc: chưa cọc (còn mở, chưa qua giờ), cọc chờ xác nhận, cọc còn giữ khi lịch đã kết thúc
+    // Lịch cần cọc còn việc: chưa cọc (còn mở, chưa quá giờ), cọc chờ xác nhận, cọc còn giữ khi lịch đã kết thúc
     const dep = await tx<Row[]>`
       select a.*, dp.deposit_pending, dp.deposit_held, dp.deposit_any from appointments a ${DEPOSIT_COLS(tx)}
       where a.branch_id = ${branch.id} and a.deposit_required
         and ((dp.deposit_pending > 0)
-          or (not dp.deposit_any and a.status in ('pending', 'confirmed') and a.end_at > now())
+          or (not dp.deposit_any and a.status in ('pending', 'confirmed') and not ${isOverdue(tx)})
           or (dp.deposit_held > 0 and a.status in ('cancelled', 'no_show', 'completed')))
       order by a.start_at limit 200`
     const item = (r: Row) => toItem(r, auth.userId, s.timezone)

@@ -344,6 +344,7 @@ export async function monthSheet(auth: Auth, input: { branchId?: string; month?:
     const { today, lockedUntil } = await todayOf(tx, branch.id)
     const m = monthOf(input.month, today)
     const who = await names(tx, branch.id)
+    const exempt = await exemptIds(tx, branch.id)
     // RLS: thợ chỉ thấy dòng của mình
     const rows = (await grid(tx, branch.id, m.first, m.last)).filter((r) => all || r.userId === auth.userId)
     const x = await extras(tx, branch.id, m.first, m.last)
@@ -363,6 +364,7 @@ export async function monthSheet(auth: Auth, input: { branchId?: string; month?:
       .map(([userId, days]) => ({
         userId,
         name: who.get(userId) ?? '—',
+        exempt: exempt.has(userId),
         leaveDays: policies.find((p) => p.userId === userId)?.leaveDays ?? null,
         days,
         counts: countDays(days),

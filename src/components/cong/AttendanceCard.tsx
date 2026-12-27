@@ -10,9 +10,10 @@ import { useBookingSettings } from '~/lib/appointments'
 import { DAY_LABEL, DAY_TONE } from '~/lib/attendance'
 import { useCan } from '~/lib/me'
 import { LABEL_TONE } from '~/lib/status-tone'
-import { hhmmToMinutes, minutesOfDay, toLocalTime } from '~/lib/time'
+import { formatIsoDate, hhmmToMinutes, minutesOfDay, toLocalTime, weekdayShort } from '~/lib/time'
 import type { MyToday } from '~/server/attendance/service'
 import { CheckInCamera } from './CheckInCamera'
+import { DeclareOutSheet } from './DeclareOutSheet'
 
 function useMyToday() {
   const allowed = useCan()('attendance.own')
@@ -40,17 +41,26 @@ export function useCheckOutDue(): boolean {
   }, [])
   const d = q.data?.day
   const close = settings.data?.closeTime
-  if (now == null || !close || !d?.checkIn || d.checkOut || d.status === 'closed') return false
+  if (now == null || !close || q.data?.exempt || !d?.checkIn || d.checkOut || d.status === 'closed')
+    return false
   return now >= hhmmToMinutes(close) - REMIND_BEFORE_MIN
 }
 
-/** due: đang ở đầu trang để nhắc Ra ca (xem useCheckOutDue) */
+/** Chưa vào ca hôm nay mà vào được: việc đầu tiên của ngày, để trên cùng màn Hôm nay */
+export function useNeedsCheckIn(): boolean {
+  const { q } = useMyToday()
+  const d = q.data?.day
+  return !!q.data?.canCheckIn && !!d && !d.checkIn && !d.hasLeave && d.status !== 'closed'
+}
+
+/** due: gần giờ đóng cửa mà chưa ra ca (xem useCheckOutDue) */
 export function AttendanceCard(props: { due?: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()
   const { allowed, q } = useMyToday()
   const [confirmOut, setConfirmOut] = useState(false)
   const [camera, setCamera] = useState(false)
+  const [declare, setDeclare] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -65,8 +75,11 @@ export function AttendanceCard(props: { due?: boolean }) {
       </section>
     )
   }
-  if (!q.data.day) return null
+  // S77: không phải chấm công thì không có thẻ này
+  if (!q.data.day || q.data.exempt) return null
   const d = q.data.day
+  const missing = q.data.missingOut
+  const last = missing[0]
 
   function checkedIn(next: MyToday) {
     qc.setQueryData(['attendance', 'today'], next)
@@ -138,6 +151,31 @@ export function AttendanceCard(props: { due?: boolean }) {
           ) : null}
         </>
       )}
+      {/* S76: hôm sau nhắc ngày quên ra ca, khai bù tại chỗ */}
+      {last ? (
+        <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
+          <span className="flex min-w-0 flex-col">
+            <span className="body">
+              Thiếu ra ca {weekdayShort(last.date)} {formatIsoDate(last.date).slice(0, 5)}
+            </span>
+            <span className="caption text-ink-muted">
+              Vào ca {toLocalTime(last.checkIn)}
+              {missing.length > 1 ? ` · còn ${missing.length - 1} ngày khác` : ''}
+            </span>
+          </span>
+          <Button variant="soft" pill onClick={() => setDeclare(true)}>
+            Khai bù
+          </Button>
+        </div>
+      ) : null}
+      {last && declare ? (
+        <DeclareOutSheet
+          key={last.date}
+          date={last.date}
+          checkIn={last.checkIn}
+          onClose={() => setDeclare(false)}
+        />
+      ) : null}
       {error && !confirmOut ? <Note tone="danger">{error}</Note> : null}
       {camera ? <CheckInCamera onDone={checkedIn} onClose={() => setCamera(false)} /> : null}
       <ConfirmDialog

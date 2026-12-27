@@ -171,15 +171,8 @@ describe('S77 — Linh không phải chấm công', () => {
     expect(before.pendingDays).toBeGreaterThan(20)
     expect((await err(lockMonth(auth('linh'), { branchId: cs7, month: M }))).message).toMatch(/chưa duyệt/)
 
-    const people = await saveProfile(auth('linh'), {
-      branchId: cs7,
-      userId: uid('linh'),
-      startDate: `${M}-01`,
-      endDate: null,
-      payMethod: 'transfer',
-      attendanceExempt: true,
-    })
-    expect(people.people.find((p) => p.userId === uid('linh'))!.profile!.attendanceExempt).toBe(true)
+    await owner`
+      update staff_profiles set attendance_exempt = true where branch_id = ${cs7} and user_id = ${uid('linh')}`
 
     const after = await lineOf(M)
     expect(after.pendingDays).toBe(0)
@@ -210,11 +203,7 @@ describe('S77 — Linh không phải chấm công', () => {
     expect((await err(declare('trang', `${M}-05`, '21:00'))).message).toMatch(/đã khoá bảng lương/)
   })
 
-  it('chỉ chủ quán đổi cờ; không gửi cờ thì giữ nguyên', async () => {
-    await expectPgError(
-      withUser(uid('nhung'), (tx) => tx`select app.staff_attendance_exempt(${cs7}, ${uid('trang')}, true)`),
-      '42501',
-    )
+  it('sửa hồ sơ không làm mất cờ', async () => {
     await saveProfile(auth('linh'), {
       branchId: cs7,
       userId: uid('linh'),

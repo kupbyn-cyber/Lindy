@@ -70,7 +70,9 @@ export function ScreenHeader(props: {
 // ---------------------------------------------------------------- Button
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'quiet' | 'danger'
+  /** pill: nút trong dòng danh sách; soft: nền xám, không viền */
+  pill?: boolean
+  variant?: 'primary' | 'secondary' | 'soft' | 'quiet' | 'danger'
   block?: boolean
   loading?: boolean
   loadingText?: string
@@ -79,6 +81,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({
   variant = 'secondary',
+  pill,
   block,
   loading,
   loadingText,
@@ -91,7 +94,14 @@ export function Button({
     <button
       type="button"
       {...rest}
-      className={cx('lo-btn', 'button-label', `lo-btn-${variant}`, block && 'lo-btn-block', className)}
+      className={cx(
+        'lo-btn',
+        'button-label',
+        `lo-btn-${variant}`,
+        block && 'lo-btn-block',
+        pill && 'lo-btn-pill',
+        className,
+      )}
       disabled={rest.disabled || loading}
       aria-busy={loading ? true : undefined}
     >
@@ -210,6 +220,98 @@ export function SummaryCard(props: {
         <p className="caption m-0 border-t border-line pt-1 text-ink-muted">{props.footnote}</p>
       ) : null}
     </section>
+  )
+}
+
+// ---------------------------------------------------------------- Section, Cell
+
+/** Nhóm trên một màn: tiêu đề, số phụ bên phải, rồi một khối dòng liền nhau (kiểu nhóm của Cài đặt iPhone). */
+export function Section(props: {
+  title?: ReactNode
+  side?: ReactNode
+  footer?: ReactNode
+  tone?: 'warning'
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cx('lo-section', props.className)}>
+      {props.title || props.side ? (
+        <div className="lo-section-head">
+          <h2 className="heading m-0">{props.title}</h2>
+          {props.side ? <span className="body text-ink-muted">{props.side}</span> : null}
+        </div>
+      ) : null}
+      <div className={cx('lo-group', props.tone && `lo-group-${props.tone}`)}>{props.children}</div>
+      {props.footer ? <div className="lo-section-foot caption">{props.footer}</div> : null}
+    </section>
+  )
+}
+
+/**
+ * Một dòng trong Section. Có `to` hoặc `onClick` thì cả phần chữ là vùng chạm; `action` là nút riêng đứng cạnh, không
+ * lồng trong vùng chạm đó.
+ */
+export function Cell(props: {
+  lead?: ReactNode
+  title: ReactNode
+  sub?: ReactNode
+  subTone?: 'warning' | 'danger'
+  side?: ReactNode
+  to?: string
+  params?: Record<string, string>
+  search?: Record<string, unknown>
+  onClick?: () => void
+  expanded?: boolean
+  action?: ReactNode
+}) {
+  const go = !!props.to || !!props.onClick
+  const body = (
+    <>
+      {props.lead ? <span className="lo-cell-lead amount">{props.lead}</span> : null}
+      <span className="lo-cell-main">
+        <span className="lo-cell-title item">{props.title}</span>
+        {props.sub ? (
+          <span className={cx('body', props.subTone ? `text-${props.subTone}` : 'text-ink-muted')}>
+            {props.sub}
+          </span>
+        ) : null}
+      </span>
+      {props.side ? <span className="lo-cell-side item">{props.side}</span> : null}
+      {go && !props.action ? (
+        <Icon
+          name="chevron-right"
+          size={18}
+          className={cx('lo-cell-chevron', props.expanded && 'rotate-90')}
+        />
+      ) : null}
+    </>
+  )
+  return (
+    <div className="lo-cell">
+      {props.to ? (
+        <Link
+          to={props.to}
+          params={props.params as never}
+          search={props.search as never}
+          className="lo-cell-body lo-cell-tap"
+        >
+          {body}
+        </Link>
+      ) : props.onClick ? (
+        <button
+          type="button"
+          className="lo-cell-body lo-cell-tap"
+          aria-expanded={props.expanded}
+          onClick={props.onClick}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="lo-cell-body">{body}</div>
+      )}
+      {props.action ? <span className="lo-cell-action">{props.action}</span> : null}
+    </div>
   )
 }
 

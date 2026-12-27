@@ -1,8 +1,11 @@
 // Bản nháp trên màn lên đơn: nội dung gửi lên server và so xem đã khác bản đã lưu chưa (S69). Hàm thuần.
 import type { DiscountInput, ItemInput, StaffShare } from './order-math'
 
-/** by: thợ mặc định lúc thêm dòng, để biết dòng còn nguyên hay đã sửa; dòng tải từ server không có */
-export type DraftLine = ItemInput & { key: string; by?: StaffShare[] }
+/**
+ * by: thợ mặc định lúc thêm dòng, để biết dòng còn nguyên hay đã sửa; dòng tải từ server không có.
+ * even: nhiều thợ, tiền tự chia đều (S78); sửa tay một ô thì thôi.
+ */
+export type DraftLine = ItemInput & { key: string; by?: StaffShare[]; even?: boolean }
 
 export function draftPayload(d: {
   customer: { id: string } | null
@@ -13,7 +16,7 @@ export function draftPayload(d: {
   return {
     customerId: d.customer?.id ?? null,
     serviceDate: d.serviceDate,
-    items: d.items.map(({ key: _key, by: _by, ...it }) => ({
+    items: d.items.map(({ key: _key, by: _by, even: _even, ...it }) => ({
       ...it,
       staff: it.staff.map((s) => (it.staff.length > 1 ? s : { userId: s.userId })),
     })),

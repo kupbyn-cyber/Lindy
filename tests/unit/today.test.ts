@@ -3,7 +3,7 @@ import type { ListItem } from '../../src/lib/appointments'
 import { lateLabel, splitToday } from '../../src/lib/today'
 
 const appt = (id: string, startTime: string, endTime: string, status: ListItem['status'] = 'confirmed') =>
-  ({ id, startTime, endTime, status }) as ListItem
+  ({ id, startTime, endTime, status, guestsLeft: status === 'in_progress' ? 0 : 1 }) as ListItem
 
 describe('S75 — khách trong ngày', () => {
   it('20:40: khách hẹn 18:00 chưa có đơn đứng đầu "Tới giờ", dù đã qua giờ kết thúc hẹn', () => {
@@ -23,6 +23,11 @@ describe('S75 — khách trong ngày', () => {
     expect(s.next.map((i) => i.id)).toEqual(['ngoc'])
     expect(s.doing.map((i) => i.id)).toEqual(['dang-lam'])
     expect(s.done.map((i) => i.id)).toEqual(['xong'])
+  })
+
+  it('nhóm 3 khách mới lên 1 đơn: vẫn nằm ở "Tới giờ" vì còn khách chưa có đơn', () => {
+    const nhom = { ...appt('nhom', '18:00', '20:00', 'in_progress'), guestCount: 3, guestsLeft: 2 }
+    expect(splitToday([nhom], '18:30').due.map((i) => i.id)).toEqual(['nhom'])
   })
 
   it('đúng giờ hẹn là đã tới giờ', () => {

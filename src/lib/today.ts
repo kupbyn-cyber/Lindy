@@ -3,11 +3,11 @@
 import type { ListItem } from './appointments'
 
 export type TodaySplit = {
-  /** Đã tới giờ hẹn, chưa có đơn; hẹn sớm nhất lên đầu */
+  /** Đã tới giờ hẹn, còn khách chưa có đơn; hẹn sớm nhất lên đầu */
   due: ListItem[]
   /** Chưa tới giờ hẹn */
   next: ListItem[]
-  /** Đã có đơn, đang làm */
+  /** Đủ đơn, đang làm */
   doing: ListItem[]
   done: ListItem[]
 }
@@ -18,7 +18,8 @@ export function splitToday(items: ListItem[], now: string): TodaySplit {
   for (const i of items) {
     if (i.status === 'cancelled' || i.status === 'no_show') continue
     if (i.status === 'completed') out.done.push(i)
-    else if (i.status === 'in_progress') out.doing.push(i)
+    // Lịch nhiều khách: một khách có đơn là cả lịch sang Đang làm, khách còn lại vẫn phải thấy
+    else if (i.status === 'in_progress' && i.guestsLeft === 0) out.doing.push(i)
     else if (i.startTime <= now) out.due.push(i)
     else out.next.push(i)
   }

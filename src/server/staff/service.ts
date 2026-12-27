@@ -140,16 +140,12 @@ export async function saveProfile(
     startDate: string
     endDate: string | null
     payMethod: 'cash' | 'transfer'
-    /** Không gửi: giữ nguyên */
-    attendanceExempt?: boolean
   },
 ) {
   const branch = requireEdit(auth, input.branchId)
   await withUser(auth.userId, async (tx) => {
     await tx`select app.staff_profile_save(${branch.id}, ${input.userId}, ${input.startDate}::date,
                                            ${input.endDate}::date, ${input.payMethod})`
-    if (input.attendanceExempt !== undefined)
-      await tx`select app.staff_attendance_exempt(${branch.id}, ${input.userId}, ${input.attendanceExempt})`
   })
   return listPeople(auth, branch.id)
 }

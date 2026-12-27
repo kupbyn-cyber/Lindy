@@ -263,6 +263,7 @@ describe('Xếp cột lịch chồng giờ', () => {
     serviceSummary: null,
     status: 'confirmed',
     depositState: null,
+    guestsLeft: 1,
     customerCancelReported: false,
     outsideHours: false,
     mine: false,

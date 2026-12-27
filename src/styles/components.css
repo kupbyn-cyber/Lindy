@@ -243,6 +243,14 @@ body::before {
   color: var(--ink);
   border-color: var(--line-strong);
 }
+.lo-btn-soft {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.lo-btn-pill {
+  padding: 0 18px;
+  border-radius: var(--radius-full);
+}
 .lo-btn-quiet {
   background: transparent;
   color: var(--ink);
@@ -440,6 +448,97 @@ body::before {
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
+}
+
+/* Nhóm dòng (Section, Cell): khối trắng không viền trên nền xám, đường kẻ thụt vào theo chữ */
+.lo-section {
+  display: flex;
+  flex-direction: column;
+}
+.lo-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-1) 7px;
+}
+.lo-section-foot {
+  padding: 7px var(--space-1) 0;
+  color: var(--ink-muted);
+}
+.lo-group {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.lo-group-warning {
+  background: var(--warning-soft);
+}
+.lo-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.lo-cell + .lo-cell::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  opacity: 0.75;
+}
+.lo-cell-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.lo-cell-tap {
+  cursor: pointer;
+}
+.lo-cell-tap:active {
+  background: var(--surface-sunken);
+}
+.lo-cell-lead {
+  flex: none;
+  width: 52px;
+}
+.lo-cell-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.lo-cell-title {
+  overflow-wrap: anywhere;
+}
+.lo-cell-side {
+  flex: none;
+  max-width: 60%;
+  color: var(--ink-muted);
+  text-align: right;
+}
+.lo-cell-chevron {
+  color: var(--ink-muted);
+  transition: transform 140ms ease;
+}
+.lo-cell-action {
+  flex: none;
+  padding-right: 14px;
 }
 
 /* StatusChip: mỗi màu một nghĩa (S49, S51). Viền nhạt cùng tông như badge CEN. */
@@ -849,6 +948,7 @@ select.lo-input {
 .lo-btn:focus-visible,
 .lo-seg-item:focus-visible,
 .lo-row-action:focus-visible,
+.lo-cell-tap:focus-visible,
 .lo-file:focus-visible + .lo-btn,
 .lo-toggle:focus-visible,
 .lo-pick:focus-visible,

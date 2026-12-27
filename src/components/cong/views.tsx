@@ -427,6 +427,7 @@ export function MonthSheetView(props: {
               </span>
             </div>
             <span className="caption text-ink-muted">
+              {p.exempt ? 'Không chấm công · ' : ''}
               {p.counts.worked} đi làm · {p.counts.leave} có phép · {p.counts.unexcused} không phép
               {p.counts.closed ? ` · ${p.counts.closed} đóng cửa` : ''}
               {p.counts.out ? ` · ${p.counts.out} ngoài thời gian làm` : ''}

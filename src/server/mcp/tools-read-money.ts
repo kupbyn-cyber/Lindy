@@ -122,7 +122,8 @@ export const attendanceMonthTool = defineTool({
   name: 'lindy_attendance_month',
   title: 'Bảng công tháng',
   description:
-    'Bảng công cả quán một tháng (month YYYY-MM): ngày đi làm, nghỉ, trạng thái duyệt của từng người.',
+    'Bảng công cả quán một tháng (month YYYY-MM): ngày đi làm, nghỉ, trạng thái duyệt của từng người. ' +
+    'exempt: người không phải chấm công, ngày không vào ca vẫn tính là đi làm.',
   scope: SCOPE_READ,
   readOnly: true,
   input: z.object({ month: isoMonth.optional() }),
@@ -134,7 +135,7 @@ export const attendanceDayTool = defineTool({
   title: 'Bảng công ngày',
   description:
     'Bảng công một ngày (date YYYY-MM-DD, không nhận ngày tương lai): giờ vào ca, trạng thái công (decided), ' +
-    'nghỉ của từng người. Dùng trước khi duyệt công.',
+    'nghỉ của từng người. declaredOut là giờ ra ca tự khai bù, checkOut là giờ máy chủ. Dùng trước khi duyệt công.',
   scope: SCOPE_READ,
   readOnly: true,
   input: z.object({ date: isoDate.optional() }),

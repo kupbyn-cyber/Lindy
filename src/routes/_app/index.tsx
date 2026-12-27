@@ -2,12 +2,14 @@
 // quán (doanh thu hôm nay, số khách hôm nay, đã thu / còn nợ, tiền mặt và tài khoản, doanh thu tháng); thợ thấy số
 // của chính mình (K09). Biểu đồ doanh thu 30 ngày. "Cần xử lý" gộp thành một thẻ đếm số việc, bấm vào mới xem.
 // S73: xem Toàn quán thì Cần xử lý mở sẵn ngay dưới doanh thu, rồi chấm công, khách sắp tới, biểu đồ.
+// S75: tài khoản thợ mở ra là màn Hôm nay: khách tới giờ chưa có đơn, khách sắp tới, ra ca, rồi mới tới số tiền.
 // S44: Linh, Nhung cũng làm khách nên có ô chuyển Toàn quán · Cá nhân; Cá nhân hiện chỉ số và biểu đồ như màn của thợ.
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { type CSSProperties, type ReactNode, useState } from 'react'
-import { AttendanceCard, useCheckOutDue } from '~/components/cong/AttendanceCard'
+import { AttendanceCard, useCheckOutDue, useNeedsCheckIn } from '~/components/cong/AttendanceCard'
 import { AttentionPanel, attentionGroups, useAttention } from '~/components/lich/AttentionPanel'
+import { DueToday } from '~/components/lich/DueToday'
 import { TodaySummary } from '~/components/lich/TodaySummary'
 import { AppointmentRows } from '~/components/lich/views'
 import { cx, Icon, Money, ScreenHeader, SegmentedControl } from '~/components/ui'
@@ -45,12 +47,32 @@ function Overview() {
   // S44: người xem số toàn quán chuyển được sang số của chính mình
   const both = can('revenue.read_branch')
   const due = useCheckOutDue()
+  const needsCheckIn = useNeedsCheckIn()
   const [view, setView] = useState<HomeFigures['scope']>('branch')
   const f = view === 'mine' && s.data?.homeMine ? s.data.homeMine : s.data?.home
   const h = view === 'mine' && d?.homeMine ? d.homeMine : d?.home
-  const branchView = both && view === 'branch'
+  const branchView = view === 'branch'
   const today = s.data?.date ?? d?.to
   const month = today ? today.slice(5, 7) : ''
+
+  if (!both)
+    return (
+      <section className="flex flex-col gap-5 px-4">
+        <div>
+          <ScreenHeader className="-mx-4" title="Hôm nay" />
+          <p className="body m-0 text-ink-muted">
+            {today ? `${weekdayLong(today)} ${formatIsoDate(today).slice(0, 5)}` : ' '}
+          </p>
+        </div>
+        {needsCheckIn ? <AttendanceCard /> : null}
+        <DueToday />
+        {needsCheckIn ? null : <AttendanceCard due={due} />}
+        {d ? <AttentionCard d={d} canManageBooking={can('appointments.manage_all')} /> : null}
+        {s.isError || q.isError ? <LoadError queries={[s, q]} /> : null}
+        {f ? <MoneyStrip f={f} myPay={d?.myPay} waitPay={q.isPending && can('payroll.read_own')} /> : null}
+        {h ? <RevenueChart key={h.scope} series={h.series} mine /> : null}
+      </section>
+    )
 
   return (
     <section className="flex flex-col gap-3 px-4">
@@ -61,36 +83,20 @@ function Overview() {
         </p>
       </div>
 
-      {both ? (
-        <SegmentedControl
-          ariaLabel="Xem doanh thu"
-          options={[
-            { value: 'branch', label: 'Toàn quán' },
-            { value: 'mine', label: 'Cá nhân' },
-          ]}
-          value={view}
-          onChange={(v) => setView(v as HomeFigures['scope'])}
-        />
-      ) : null}
+      <SegmentedControl
+        ariaLabel="Xem doanh thu"
+        options={[
+          { value: 'branch', label: 'Toàn quán' },
+          { value: 'mine', label: 'Cá nhân' },
+        ]}
+        value={view}
+        onChange={(v) => setView(v as HomeFigures['scope'])}
+      />
 
       {/* Sắp đóng cửa mà chưa ra ca: nhắc trên cùng cho mọi người (S73) */}
       {due ? <AttendanceCard due /> : null}
 
-      {s.isError || q.isError ? (
-        <p className="body m-0 text-danger">
-          Không tải được số liệu.{' '}
-          <button
-            type="button"
-            className="lo-link"
-            onClick={() => {
-              if (s.isError) void s.refetch()
-              if (q.isError) void q.refetch()
-            }}
-          >
-            Thử lại
-          </button>
-        </p>
-      ) : null}
+      {s.isError || q.isError ? <LoadError queries={[s, q]} /> : null}
 
       {f ? (
         <Tiles
@@ -114,7 +120,7 @@ function Overview() {
             <TileSkeleton />
           )}
           {due ? null : <AttendanceCard />}
-          <TodaySummary next />
+          <DueToday />
           {h ? <RevenueChart key={h.scope} series={h.series} mine={false} /> : null}
         </>
       ) : (
@@ -166,6 +172,56 @@ function Overview() {
             ))}
           </div>
         </section>
+      ) : null}
+    </section>
+  )
+}
+
+/** Dòng báo không tải được, bấm Thử lại chỉ tải lại phần hỏng */
+function LoadError(props: { queries: { isError: boolean; refetch: () => unknown }[] }) {
+  return (
+    <p className="body m-0 text-danger">
+      Không tải được số liệu.{' '}
+      <button
+        type="button"
+        className="lo-link"
+        onClick={() => {
+          for (const x of props.queries) if (x.isError) void x.refetch()
+        }}
+      >
+        Thử lại
+      </button>
+    </p>
+  )
+}
+
+/** Ba số tiền của thợ, nằm dưới danh sách khách (S75) */
+function MoneyStrip(props: { f: HomeFigures; myPay: Data['myPay'] | undefined; waitPay: boolean }) {
+  const { f, myPay } = props
+  return (
+    <section className="lo-group grid grid-cols-3 gap-2 p-4">
+      <Stat label="Hôm nay">
+        <FitMoney value={f.today.net} max={17} />
+        {f.today.open ? (
+          <span className="caption text-ink-muted">+ {f.today.open} đơn chưa xong</span>
+        ) : (
+          <span className="caption text-ink-muted">{f.today.guests} khách</span>
+        )}
+      </Stat>
+      <Stat label="Tháng này">
+        <FitMoney value={f.month.net} max={17} />
+        <span className="caption text-ink-muted">{f.month.guests} khách</span>
+      </Stat>
+      {myPay ? (
+        <Link to="/them/luong" className="@container flex min-w-0 flex-col text-ink no-underline">
+          <span className="caption text-ink-muted">Lương tạm</span>
+          <FitMoney value={myPay.grossPay} max={17} />
+          <span className="caption text-ink-muted">Xem phiếu ›</span>
+        </Link>
+      ) : props.waitPay ? (
+        <Stat label="Lương tạm">
+          <span className="heading">…</span>
+        </Stat>
       ) : null}
     </section>
   )

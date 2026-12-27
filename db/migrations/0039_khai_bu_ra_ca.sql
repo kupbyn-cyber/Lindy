@@ -53,36 +53,12 @@ grant execute on function app.attendance_declare_out(uuid, date, time) to app_us
 
 alter table staff_profiles add column attendance_exempt boolean not null default false;
 
--- Quyết định của chủ: Linh (vai trò Chủ) không chấm công
+-- Quyết định của chủ: chỉ Linh (vai trò Chủ) không chấm công. Không có nút bật cho người khác: bật cho một thợ là mọi ngày
+-- chưa duyệt của các tháng chưa khoá thành đi làm.
 update staff_profiles sp set attendance_exempt = true
 where exists (select 1 from user_branch_roles ubr join roles r on r.id = ubr.role_id
               where ubr.user_id = sp.user_id and ubr.branch_id = sp.branch_id and ubr.revoked_at is null
                 and r.code = 'owner');
-
-create function app.staff_attendance_exempt(p_branch uuid, p_user uuid, p_exempt boolean) returns void
-language plpgsql security definer set search_path = pg_catalog, public as $$
-declare
-  v_uid uuid := app.uid();
-  v_old boolean;
-begin
-  if v_uid is null or not app.has_perm(p_branch, 'payroll.edit') then
-    raise exception 'Chỉ chủ quán sửa hồ sơ nhân viên.' using errcode = '42501';
-  end if;
-  select attendance_exempt into v_old from staff_profiles
-  where user_id = p_user and branch_id = p_branch for update;
-  if not found then
-    raise exception 'Lưu hồ sơ nhân viên trước.' using errcode = 'P0001';
-  end if;
-  if p_exempt is null or p_exempt = v_old then
-    return;
-  end if;
-  update staff_profiles set attendance_exempt = p_exempt, updated_by = v_uid, updated_at = now()
-  where user_id = p_user and branch_id = p_branch;
-  insert into audit_logs (actor_user_id, branch_id, action, entity_type, entity_id, details)
-  values (v_uid, p_branch, 'staff.attendance_exempt', 'user', p_user::text,
-          jsonb_build_object('before', v_old, 'after', p_exempt));
-end $$;
-grant execute on function app.staff_attendance_exempt(uuid, uuid, boolean) to app_user;
 
 -- Như bản 0033, thêm một nhánh: người không phải chấm công thì ngày chưa quyết là 'worked' thay 'pending'.
 -- Công thức lương (app._payroll_rows) chỉ coi out, leave, unexcused là vắng nên tiền lương không đổi.

@@ -4,7 +4,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Phone } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { AppointmentForm } from '~/components/lich/AppointmentForm'
 import { DepositSection } from '~/components/lich/DepositSection'
 import {
@@ -33,6 +33,8 @@ import { LABEL_TONE } from '~/lib/status-tone'
 import { formatDateTimeShort, formatIsoDate, toLocalDate, weekdayLong } from '~/lib/time'
 
 export const Route = createFileRoute('/_app/lich/$id')({
+  // tao=1: tới từ nút Lên đơn của lịch nhiều khách, mở sẵn hộp chọn khách (S75)
+  validateSearch: (s: Record<string, unknown>): { tao?: 1 } => (s.tao === 1 ? { tao: 1 } : {}),
   head: () => ({ meta: [{ title: 'Chi tiết lịch · LINDY OS' }] }),
   component: DetailPage,
 })
@@ -126,6 +128,14 @@ function DetailPage() {
   const [askGuests, setAskGuests] = useState(false)
   const [selectedGuest, setSelectedGuest] = useState(1)
   const [guests, setGuests] = useState<{ guestNo: number; name: string; phone: string }[]>([])
+  const autoOpen = Route.useSearch().tao === 1
+  const openRef = useRef<(() => void) | null>(null)
+  const loaded = !!q.data
+  useEffect(() => {
+    if (!autoOpen || !loaded) return
+    openRef.current?.()
+    void navigate({ to: '/lich/$id', params: { id }, search: {}, replace: true })
+  }, [autoOpen, loaded, id, navigate])
 
   if (q.isLoading) return <p className="body px-4 text-ink-muted">Đang tải…</p>
   if (q.isError || !q.data) {
@@ -254,6 +264,7 @@ function DetailPage() {
   }
 
   const canOrder = c.createOrder && missing.length > 0
+  openRef.current = canOrder ? onCreateOrder : null
   // Lịch ngày sau hoặc có yêu cầu huỷ: Tạo đơn không phải việc kế tiếp, không để dính đáy dễ chạm nhầm
   const orderInBar = canOrder && d.date <= toLocalDate(new Date()) && !d.customerCancelReported
   const createOrderButton = (

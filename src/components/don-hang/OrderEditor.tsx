@@ -24,7 +24,7 @@ import {
 import { ApiError, api } from '~/lib/api'
 import { type ExtraItem, extraItems } from '~/lib/extras'
 import { TICKETS_ENABLED } from '~/lib/features'
-import { defaultStaffOf, reassignable, sameStaff } from '~/lib/line-staff'
+import { defaultStaffOf, evenSplit, isEven, reassignable, sameStaff, togglePicked } from '~/lib/line-staff'
 import { useBranch, useCan, useMe } from '~/lib/me'
 import { formatVND } from '~/lib/money'
 import { type DraftLine, draftMark, draftPayload } from '~/lib/order-draft'
@@ -38,7 +38,6 @@ import {
   levelAtLeast,
   levelOf,
   MAX_QUANTITY,
-  splitProportional,
 } from '~/lib/order-math'
 import { LEVEL_NOTE, lookupOf, type OrderDetail, refreshHome, useCatalog, useStaff } from '~/lib/orders'
 import { LABEL_TONE } from '~/lib/status-tone'
@@ -68,7 +67,12 @@ function fromDetail(d: OrderDetail): Draft {
   return {
     customer: d.customer ? { id: d.customer.id, name: d.customer.name, phoneMasked: d.customer.phone } : null,
     serviceDate: d.serviceDate,
-    items: d.input.items.map((it) => ({ ...it, key: newKey() })),
+    // Đơn Đang làm đang chia đều thì sửa giá, giảm giá vẫn tự chia lại; đơn đã xong giữ số đã chốt
+    items: d.input.items.map((it) => ({
+      ...it,
+      key: newKey(),
+      even: d.status === 'in_progress' && isEven(it.staff),
+    })),
     discounts: d.input.discounts,
   }
 }
@@ -109,7 +113,14 @@ export function OrderEditor(props: {
   const [priceEdit, setPriceEdit] = useState<Set<string>>(new Set())
   const [adjustReason, setAdjustReason] = useState('')
   const confirmedEdit = props.order?.status === 'confirmed'
-  const dirty = draftMark(draftPayload(draft)) !== savedMark || (confirmedEdit && !!adjustReason.trim())
+  const catalogLookup = useMemo(() => lookupOf(catalog.data), [catalog.data])
+  // Dòng chia đều: tiền từng thợ luôn tính từ tiền thuần của dòng (S78)
+  const items = useMemo(
+    () => evenSplit(draft.items, draft.discounts, catalogLookup),
+    [draft.items, draft.discounts, catalogLookup],
+  )
+  const payload = draftPayload({ ...draft, items })
+  const dirty = draftMark(payload) !== savedMark || (confirmedEdit && !!adjustReason.trim())
   // Rời màn khi còn thay đổi chưa lưu thì hỏi lại: menu dưới, nút quay lại, vuốt quay lại (S69)
   const [askLeave, setAskLeave] = useState(false)
   const guard = dirty && !busy
@@ -140,16 +151,16 @@ export function OrderEditor(props: {
     const extras = new Set(extraItems(catalog.data?.services ?? []).map((x) => x.service?.id))
     return entries.filter((e) => !extras.has(e.id))
   }, [entries, catalog.data])
-  const lookup = useMemo(() => lookupOf(catalog.data), [catalog.data])
+  const lookup = catalogLookup
   const computed = useMemo(
-    () => computeOrder({ items: draft.items, discounts: draft.discounts }, lookup),
-    [draft.items, draft.discounts, lookup],
+    () => computeOrder({ items, discounts: draft.discounts }, lookup),
+    [items, draft.discounts, lookup],
   )
   const staffList = staff.data?.items ?? []
   const nameOf = (id: string) => staffList.find((s) => s.id === id)?.displayName ?? '—'
   const staffIds = staffList.map((s) => s.id)
   // Chỉ nhớ lựa chọn tay: danh sách thợ tải về sau, chưa chọn thì theo người đang lên đơn
-  const [pickedStaff, setPickedStaff] = useState<string | null>(null)
+  const [pickedStaff, setPickedStaff] = useState<string[] | null>(null)
   const defaultStaff = defaultStaffOf(staffIds, pickedStaff, me.userId)
   const [headOpen, setHeadOpen] = useState(false)
   const myLevel = levelOf(branch?.perms ?? [])
@@ -157,7 +168,11 @@ export function OrderEditor(props: {
   // S63: sau Làm xong người không phải Linh, Nhung không giảm thành tiền, không đổi ngày làm dịch vụ
   const keepTotal = !!props.order && !props.order.can.reduceTotal
   const isRetail = (serviceId: string) => !!lookup.service(serviceId)?.isRetail
-  const staffFor = (p: Picked) => (p.kind === 'service' && isRetail(p.id) ? [] : defaultStaff)
+  /** Thợ của món thêm mới; nhiều thợ thì tự chia đều */
+  const staffFor = (p?: Picked) => {
+    const staff = p?.kind === 'service' && isRetail(p.id) ? [] : defaultStaff
+    return { staff, by: staff, even: staff.length > 1 }
+  }
 
   // Chọn dịch vụ ngay trong màn đơn chỉ cho đơn Đang làm; đơn đã Làm xong một chạm là đổi tiền nên giữ bảng chọn (S52)
   const inlinePicker = props.order?.status === 'in_progress'
@@ -166,7 +181,7 @@ export function OrderEditor(props: {
   const linesRef = useRef<HTMLElement>(null)
 
   const setItems = (fn: (items: Line[]) => Line[]) => setDraft((d) => ({ ...d, items: fn(d.items) }))
-  const patchLine = (key: string, patch: Partial<ItemInput>) =>
+  const patchLine = (key: string, patch: Partial<ItemInput> & { even?: boolean }) =>
     setItems((items) => items.map((x) => (x.key === key ? ({ ...x, ...patch } as Line) : x)))
 
   function addPicked(picked: Picked[]) {
@@ -181,10 +196,9 @@ export function OrderEditor(props: {
                 serviceId: p.id,
                 quantity: 1,
                 unitPrice: null,
-                staff: staffFor(p),
-                by: staffFor(p),
+                ...staffFor(p),
               }
-            : { key: newKey(), type: 'combo', comboId: p.id, staff: defaultStaff, by: defaultStaff },
+            : { key: newKey(), type: 'combo', comboId: p.id, ...staffFor(p) },
       ),
     ])
   }
@@ -201,7 +215,7 @@ export function OrderEditor(props: {
   function pristine(line: Line, index: number) {
     const mine = defaultStaffOf(staffIds, null, me.userId)
     const expected = line.type === 'service' && isRetail(line.serviceId) ? [] : (line.by ?? mine)
-    const same = sameStaff(line.staff, expected)
+    const same = sameStaff(line.staff, expected) && (line.staff.length < 2 || !!line.even)
     const noDiscount = !draft.discounts.some((x) => x.scope === index)
     if (line.type === 'service')
       return (
@@ -246,9 +260,7 @@ export function OrderEditor(props: {
   // Món đang mang thợ khác thợ mặc định: chỉ đổi khi bấm nút, không tự đổi (hoa hồng đi theo thợ của dòng)
   const others = reassignable(draft.items, defaultStaff)
   function applyStaff() {
-    setItems((items) =>
-      items.map((l, i) => (others.includes(i) ? { ...l, staff: defaultStaff, by: defaultStaff } : l)),
-    )
+    setItems((items) => items.map((l, i) => (others.includes(i) ? { ...l, ...staffFor() } : l)))
   }
 
   function removeLine(index: number) {
@@ -267,15 +279,8 @@ export function OrderEditor(props: {
     const next = on
       ? line.staff.filter((s) => s.userId !== userId)
       : [...line.staff, { userId, amount: null }]
-    patchLine(line.key, { staff: next.length > 1 ? next : next.map((s) => ({ userId: s.userId })) })
-  }
-
-  function splitEven(line: Line, net: number) {
-    const parts = splitProportional(
-      net,
-      line.staff.map(() => 1),
-    )
-    patchLine(line.key, { staff: line.staff.map((s, i) => ({ userId: s.userId, amount: parts[i] })) })
+    // Thêm, bớt thợ của dòng thì chia đều lại; muốn khác thì bấm Sửa tiền
+    patchLine(line.key, { staff: next.map((s) => ({ userId: s.userId })), even: next.length > 1 })
   }
 
   async function save(markDone: boolean) {
@@ -291,13 +296,13 @@ export function OrderEditor(props: {
           method: 'PUT',
           body: {
             version,
-            ...draftPayload(draft),
+            ...payload,
             ...(confirmedEdit ? { adjustReason: adjustReason.trim() } : {}),
           },
         })
       } else {
         const res = await api<{ order: OrderDetail }>('/api/orders', {
-          body: { createRequestId: requestId.current, ...draftPayload(draft) },
+          body: { createRequestId: requestId.current, ...payload },
         })
         d = res.order
       }
@@ -324,7 +329,7 @@ export function OrderEditor(props: {
       }
       if (isEdit) {
         setVersion(d.version)
-        setSavedMark(draftMark(draftPayload(draft)))
+        setSavedMark(draftMark(payload))
         props.onSaved?.(d, { collectNow })
       } else {
         await navigate({ to: '/don-hang/$id', params: { id: d.id }, replace: true })
@@ -351,7 +356,7 @@ export function OrderEditor(props: {
       : draft.serviceDate === addDays(today, -1)
         ? 'Hôm qua'
         : formatIsoDate(draft.serviceDate)
-  const defaultName = defaultStaff[0] ? nameOf(defaultStaff[0].userId) : 'chưa chọn'
+  const defaultName = defaultStaff.length ? defaultStaff.map((s) => nameOf(s.userId)).join(', ') : 'chưa chọn'
   // Dòng tóm tắt trên thanh nút (S67): có món mà còn lỗi thì nói lỗi, để biết vì sao nút tắt
   const problem = draft.items.length > 0 ? (computed.errors[0] ?? computed.doneProblems[0]) : undefined
   const summary =
@@ -408,10 +413,7 @@ export function OrderEditor(props: {
           <div className="lo-card flex items-center justify-between gap-3 py-2!">
             <span className="body flex min-w-0">
               <span className="body-strong truncate">{customerName}</span>
-              <span className="shrink-0 whitespace-pre">
-                {` · ${dayName}`}
-                {compactStaff ? ` · Thợ ${defaultName}` : ''}
-              </span>
+              <span className="shrink-0 whitespace-pre">{` · ${dayName}`}</span>
             </span>
             <Button variant="quiet" aria-expanded={headOpen} onClick={() => setHeadOpen((v) => !v)}>
               {headOpen ? 'Đóng' : 'Đổi'}
@@ -461,19 +463,23 @@ export function OrderEditor(props: {
             )}
           </>
         ) : null}
-        {inlinePicker && (headOpen || !compactStaff) ? (
+        {inlinePicker ? (
           <div className="lo-field">
-            <span className="lo-field-label label">Thợ làm món chọn tiếp theo</span>
+            <span className="lo-field-label label">
+              Ai làm?{defaultStaff.length > 1 ? ' Món chọn tiếp theo chia đều.' : ''}
+            </span>
             <div className="lo-chips -mx-4 px-4">
               {staffList.map((x) => {
-                const on = defaultStaff[0]?.userId === x.id
+                const on = defaultStaff.some((s) => s.userId === x.id)
                 return (
                   <button
                     key={x.id}
                     type="button"
                     className={cx('lo-toggle', 'label', 'shrink-0', on && 'is-on')}
                     aria-pressed={on}
-                    onClick={() => setPickedStaff(x.id)}
+                    onClick={() =>
+                      setPickedStaff(togglePicked(defaultStaff, x.id, !pickedStaff && can('order.confirm')))
+                    }
                   >
                     {x.displayName}
                   </button>
@@ -532,7 +538,7 @@ export function OrderEditor(props: {
             Áp {defaultName} cho {others.length} món đã chọn
           </Button>
         ) : null}
-        {draft.items.map((line, i) => (
+        {items.map((line, i) => (
           <LineCard
             key={line.key}
             index={i}
@@ -544,7 +550,7 @@ export function OrderEditor(props: {
             onPriceEdit={() => setPriceEdit((s) => new Set(s).add(line.key))}
             onPatch={(patch) => patchLine(line.key, patch)}
             onToggleStaff={(uid) => toggleStaff(line, uid)}
-            onSplitEven={(net) => splitEven(line, net)}
+            onSplitEven={() => patchLine(line.key, { even: true })}
             compactStaff={compactStaff}
             onRemove={() => removeLine(i)}
           />
@@ -771,7 +777,7 @@ export function OrderEditor(props: {
                 type: 'service',
                 serviceId: pricing.id,
                 ...x,
-                staff: staffFor({ kind: 'service', id: pricing.id }),
+                ...staffFor({ kind: 'service', id: pricing.id }),
               },
             ])
         }}
@@ -783,9 +789,7 @@ export function OrderEditor(props: {
       <ExtraSheet
         item={extra}
         onClose={() => setExtra(null)}
-        onAdd={(x) =>
-          setItems((items) => [...items, { key: newKey(), ...x, staff: defaultStaff, by: defaultStaff }])
-        }
+        onAdd={(x) => setItems((items) => [...items, { key: newKey(), ...x, ...staffFor() }])}
       />
       <CustomerPicker
         open={sheet === 'customer'}
@@ -814,7 +818,7 @@ export function OrderEditor(props: {
         onAdd={(x) =>
           setItems((items) => [
             ...items,
-            { key: newKey(), type: sheet === 'custom' ? 'custom' : 'surcharge', ...x, staff: defaultStaff },
+            { key: newKey(), type: sheet === 'custom' ? 'custom' : 'surcharge', ...x, ...staffFor() },
           ])
         }
       />
@@ -832,9 +836,9 @@ function LineCard(props: {
   nameOf: (id: string) => string
   priceEditing: boolean
   onPriceEdit: () => void
-  onPatch: (patch: Partial<ItemInput>) => void
+  onPatch: (patch: Partial<ItemInput> & { even?: boolean }) => void
   onToggleStaff: (userId: string) => void
-  onSplitEven: (net: number) => void
+  onSplitEven: () => void
   compactStaff: boolean
   onRemove: () => void
 }) {
@@ -979,7 +983,17 @@ function LineCard(props: {
           })}
         </div>
         {line.staff.length === 0 ? <span className="caption text-danger">Chưa chọn thợ.</span> : null}
-        {multi ? (
+        {multi && line.even ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="body min-w-0">
+              Chia đều:{' '}
+              {line.staff.map((s) => `${props.nameOf(s.userId)} ${formatVND(s.amount ?? 0)}`).join(', ')}
+            </span>
+            <Button variant="quiet" onClick={() => props.onPatch({ staff: line.staff, even: false })}>
+              Sửa tiền
+            </Button>
+          </div>
+        ) : multi ? (
           <div className="flex flex-col gap-2">
             {line.staff.map((s) => (
               <MoneyInput
@@ -989,6 +1003,7 @@ function LineCard(props: {
                 onValueChange={(v) =>
                   props.onPatch({
                     staff: line.staff.map((x) => (x.userId === s.userId ? { ...x, amount: v } : x)),
+                    even: false,
                   })
                 }
               />
@@ -997,7 +1012,7 @@ function LineCard(props: {
               <span className={cx('caption', allocated === c.netAmount ? 'text-ink-muted' : 'text-danger')}>
                 Đã chia {formatVND(allocated)} / {formatVND(c.netAmount)}
               </span>
-              <Button variant="quiet" onClick={() => props.onSplitEven(c.netAmount)}>
+              <Button variant="quiet" onClick={props.onSplitEven}>
                 Chia đều
               </Button>
             </div>

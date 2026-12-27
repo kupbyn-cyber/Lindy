@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 import { AppBar, cx, Icon, type IconName } from '~/components/ui'
 import { api } from '~/lib/api'
 import { useLiveEvents } from '~/lib/live'
-import { useBranch } from '~/lib/me'
+import { useBranch, useCan } from '~/lib/me'
 import { retryNetworkRead } from '~/lib/network'
 import { registerServiceWorker } from '~/lib/push-client'
 import { useKeyboardInset } from '~/lib/use-keyboard-inset'
@@ -32,6 +32,8 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
 
 function AppLayout() {
   const branch = useBranch()
+  // S75: thợ mở app là màn Hôm nay; Linh, Nhung là Tổng quan
+  const home = useCan()('revenue.read_branch') ? 'Tổng quan' : 'Hôm nay'
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   // Không còn nút tròn "+ Tạo đơn" (S16): mọi đơn tạo từ lịch
   useLiveEvents(branch?.id ?? null)
@@ -86,7 +88,7 @@ function AppLayout() {
               <span className="lo-nav-icon">
                 <Icon name={it.icon} size={24} />
               </span>
-              <span className="lo-nav-label nav-label">{it.label}</span>
+              <span className="lo-nav-label nav-label">{it.to === '/' ? home : it.label}</span>
             </Link>
           )
         })}
