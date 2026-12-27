@@ -329,3 +329,15 @@ Kế hoạch, số đo: docs/vibe/tang-toc-tong-quan/plan.md. Migration 0038.
 | S74 | **Lọc đơn bằng nút có số đơn**, trạng thái không có đơn thì ẩn; đang tìm thì không hiện số. **Màn từ 768px trở lên dùng một cột 640px ở giữa.** |
 
 Lý do, số liệu, phản biện: docs/vibe/nang-cap-luong-dung/. Không có migration.
+
+## S75–S79 — Luồng làm việc trên điện thoại (anh Đức duyệt 28/12/2026)
+
+| Mã | Quyết định |
+|---|---|
+| S75 | **Tài khoản thợ mở app là màn Hôm nay** (mục dưới đáy cũng tên Hôm nay; Linh, Nhung vẫn là Tổng quan). Thứ tự: chưa vào ca thì thẻ Vào ca → **Tới giờ, chưa lên đơn**, mỗi khách một nút Lên đơn → Sắp tới, Đã xong → Ra ca, thiếu ra ca → Cần xử lý → ba số tiền → biểu đồ. Lịch một khách bấm là vào thẳng màn chọn món; lịch nhiều khách mở hộp chọn khách; nhóm mới có đơn cho một khách vẫn nằm ở đây tới khi đủ đơn. Tổng quan Toàn quán của Linh, Nhung có cùng hai nhóm khách này thay "Khách sắp tới" của S73. **Quá giờ** (Cần xử lý, thông báo) chỉ báo khi đã qua giờ kết thúc hẹn hơn 2 tiếng, hoặc đã qua giờ kết thúc mà quán đóng cửa. Thay K02 phần thời điểm, S14 phần màn của thợ. |
+| S76 | **Quên bấm Ra ca thì hôm sau tự khai giờ**, ở thẻ chấm công (nhắc các ngày thiếu trong 7 ngày gần nhất) hoặc Chấm công → Của tôi. Không cần Nhung duyệt, không đổi công và lương. Giờ khai lưu riêng (`declared_out_at`), mọi nơi ghi "(khai bù)", giờ máy chủ không bị sửa, mỗi lần khai có lịch sử. Không khai cho hôm nay, ngày chưa vào ca, ngày đã có giờ ra, tháng đã khoá lương. |
+| S77 | **Linh không phải chấm công** (`staff_profiles.attendance_exempt`, chỉ bật cho tài khoản Chủ): không có thẻ Vào ca, ngày không vào ca tính là đi làm, không treo chờ duyệt, không chặn khoá lương. Cách tính lương không đổi; ngày Linh nghỉ thì đăng ký nghỉ hoặc ghi ở Duyệt công. Không có nút bật cho người khác. |
+| S78 | **Lên đơn: hàng "Ai làm?" luôn hiện, chọn được nhiều thợ**, món chọn sau tự chia đều. Đổi giá, số lượng, giảm giá thì tiền chia tự tính lại; bấm Sửa tiền thì chia tay như cũ. Linh, Nhung chạm lần đầu là thay người mặc định. "Áp … cho N món" không đụng dòng đã chia tay. Thay S67 phần thợ mặc định một người, S52 phần ẩn hàng thợ. C10 giữ nguyên: tổng chia phải bằng tiền thuần, server và DB kiểm. |
+| S79 | **Phiếu lương gom đơn theo ngày**, ngày mới nhất trước, có tên khách, món, thợ cùng làm và tổng ngày. Hai ngày gần nhất mở sẵn 3 đơn, ngày cũ thu gọn; bản in bung hết. |
+
+Brief, kế hoạch, phản biện: docs/vibe/hom-nay-cua-tho/. Migration 0039.

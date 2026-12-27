@@ -220,17 +220,35 @@ export async function payslip(auth: Auth, input: { branchId?: string; month: str
         code: number
         serviceDate: string
         naturalMonth: string
+        customerName: string | null
         base: string
         refund: boolean
       }[]
     >`
       select e.order_id, o.code, o.service_date::text, e.natural_month::text, sum(e.commission_base) as base,
-             bool_or(e.source_type = 'refund') as refund
+             bool_or(e.source_type = 'refund') as refund, coalesce(c.name, o.guest_label) as customer_name
       from payroll_revenue_entries e join orders o on o.id = e.order_id
+      left join customers c on c.id = o.customer_id
       where e.branch_id = ${branch.id} and e.payroll_month = ${first}::date and e.staff_user_id = ${input.userId}
-      group by e.order_id, o.code, o.service_date, e.natural_month
+      group by e.order_id, o.code, o.service_date, e.natural_month, c.name, o.guest_label
       having sum(e.commission_base) <> 0
       order by o.service_date, o.code`
+    // Món người này làm và thợ cùng làm trên từng đơn (S79), theo bản nội dung hiện tại của đơn
+    const work = await tx<{ orderId: string; userId: string; name: string }[]>`
+      select a.order_id, a.staff_user_id as user_id, i.name
+      from orders o
+      join order_staff_allocations a on a.order_id = o.id and a.rev = o.content_rev
+      join order_items i on i.order_id = o.id and i.rev = o.content_rev and i.position = a.item_position
+      where o.id = any(${orders.map((o) => o.orderId)}::uuid[])
+      order by a.item_position`
+    const who = new Map(
+      (
+        await tx<{ userId: string; displayName: string }[]>`
+          select user_id, display_name from app.staff_people(${branch.id})`
+      ).map((p) => [p.userId, p.displayName]),
+    )
+    const workOf = new Map<string, typeof work>()
+    for (const w of work) workOf.set(w.orderId, [...(workOf.get(w.orderId) ?? []), w] as typeof work)
     const adjustments = await tx<
       {
         id: string
@@ -267,6 +285,15 @@ export async function payslip(auth: Auth, input: { branchId?: string; month: str
         orderId: o.orderId,
         code: o.code,
         serviceDate: o.serviceDate,
+        customerName: o.customerName ?? 'Khách lẻ',
+        services: (workOf.get(o.orderId) ?? []).filter((w) => w.userId === input.userId).map((w) => w.name),
+        withStaff: [
+          ...new Set(
+            (workOf.get(o.orderId) ?? [])
+              .filter((w) => w.userId !== input.userId)
+              .map((w) => who.get(w.userId) ?? '—'),
+          ),
+        ],
         // Dòng của tháng khác (đơn xác nhận muộn, sửa, hoàn sau khi khoá)
         moved: o.naturalMonth !== first,
         refund: o.refund,

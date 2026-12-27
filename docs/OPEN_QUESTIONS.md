@@ -32,6 +32,12 @@ Cập nhật: 13/10/2026 sau Đợt 5. Trả lời xong câu nào thì chuyển 
 - **Đo lại sau hai tuần dùng thật** (mốc tháng 12/2026): số dòng gõ tay mỗi đơn 0,7; đơn gắn cờ giá 55%; ngày công thiếu giờ ra ca 28%.
 - Test `tests/integration/backup.test.ts` có lúc báo lỗi tuỳ thứ tự chạy: bản sao lưu gồm bảng `print_stations` có cột `token_hash`. Có từ trước đợt này; cần quyết bỏ cột đó khỏi bản sao lưu không.
 
+## 2d. Sau Luồng làm việc trên điện thoại (S75–S79)
+
+- Thử trên iPhone thật: màn Hôm nay lúc đông khách, nút Lên đơn, bảng khai bù giờ (bánh xe chọn giờ của Safari).
+- **Đo lại sau một tuần:** từ giờ hẹn tới lúc tạo đơn (mốc 139 phút, 20 đơn ngày 26 và 27/12/2026); ngày thiếu giờ ra ca (mốc 25/86 ở tháng 12); tỉ lệ đơn chia thợ.
+- Linh khoá bảng lương tháng 11 (hết ngày treo sau migration 0039).
+
 ## 3. Sau phản biện Đợt 3 (chờ anh quyết)
 
 - **P62 — trả tip trước khi đối soát sao kê:** hiện Nhung trả tip tiền mặt cho thợ được ngay khi tip vừa ghi (tip ghi vào tài khoản ngân hàng, hiện ở "chuyển khoản chưa đối soát" khi chốt quỹ). Giữ như vậy, hay chỉ cho trả tip đã khớp sao kê (an toàn hơn, cuối ngày chậm hơn)?

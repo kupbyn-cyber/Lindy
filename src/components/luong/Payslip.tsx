@@ -1,14 +1,15 @@
 // Phiếu lương một người (Đợt 4B, UI10; PRD §9.1): đủ tham số để tự kiểm, hoa hồng theo đơn (dòng dời từ tháng khác ghi
 // rõ — D04, Q34), thưởng thêm / khấu trừ (Linh, tháng chưa khoá), tạm ứng, đã trả, Trả lương (Linh, tháng đã khoá).
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { type ReactNode, useRef, useState } from 'react'
 import {
   Button,
+  Cell,
   ConfirmDialog,
   Money,
   MoneyInput,
   Note,
+  Section,
   SegmentedControl,
   StatusChip,
   TextField,
@@ -16,8 +17,9 @@ import {
 } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
 import { formatVND } from '~/lib/money'
+import { groupByDay, orderNote } from '~/lib/payslip-days'
 import { LABEL_TONE } from '~/lib/status-tone'
-import { formatDateTimeShort, formatIsoDate, formatYearMonth } from '~/lib/time'
+import { formatDateTimeShort, formatIsoDate, formatYearMonth, toLocalDate, weekdayShort } from '~/lib/time'
 import type { Payslip as Slip } from '~/server/payroll/service'
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString('vi-VN')}%`
@@ -129,34 +131,7 @@ export function Payslip(props: { month: string; userId: string }) {
 
       {d.can.pay ? <PayButton d={d} onDone={set} /> : null}
 
-      <section className="flex flex-col">
-        <h3 className="overline m-0 text-ink-muted">Hoa hồng theo đơn</h3>
-        {d.orders.length === 0 ? <p className="body m-0 text-ink-muted">Chưa có đơn đã xác nhận.</p> : null}
-        {d.orders.map((o) => (
-          <Link
-            key={`${o.orderId}-${o.moved}`}
-            to="/don-hang/$id"
-            params={{ id: o.orderId }}
-            className="lo-row lo-row-action -mx-4"
-          >
-            <span className="lo-row-main">
-              <span className="body lo-row-title">
-                #{String(o.code).padStart(4, '0')} · {formatIsoDate(o.serviceDate).slice(0, 5)}
-              </span>
-              {o.moved || o.refund ? (
-                <span className="lo-row-meta caption">
-                  {[o.moved ? 'dời từ tháng đã khoá' : '', o.refund ? 'có hoàn tiền' : '']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              ) : null}
-            </span>
-            <span className="lo-row-side">
-              <Money value={o.base} size="sm" tone={o.base < 0 ? 'negative' : undefined} />
-            </span>
-          </Link>
-        ))}
-      </section>
+      <OrdersByDay orders={d.orders} />
 
       {d.adjustments.length || d.can.adjust ? <Adjustments d={d} onDone={set} /> : null}
 
@@ -187,6 +162,66 @@ export function Payslip(props: { month: string; userId: string }) {
           ))}
         </section>
       ) : null}
+    </div>
+  )
+}
+
+/** Ngày mở sẵn khi vào phiếu, và số đơn hiện trước khi bấm xem hết */
+const OPEN_DAYS = 2
+const OPEN_ROWS = 3
+
+/** Đơn gom theo ngày (S79). Ngày cũ thu gọn còn tổng ngày; bản in bung hết để đối chiếu. */
+function OrdersByDay(props: { orders: Slip['orders'] }) {
+  const days = groupByDay(props.orders)
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  if (days.length === 0)
+    return <p className="body m-0 text-ink-muted">Chưa có đơn đã xác nhận trong tháng.</p>
+  const today = toLocalDate(new Date())
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="caption m-0 text-ink-muted">
+        Số tiền là phần doanh thu trong từng đơn, chưa nhân % hoa hồng.
+      </p>
+      {days.map((d, k) => {
+        const recent = k < OPEN_DAYS
+        const all = open[d.date] ?? false
+        const rows = all ? d.orders : recent ? d.orders.slice(0, OPEN_ROWS) : []
+        const left = d.orders.length - rows.length
+        const toggle = () => setOpen((o) => ({ ...o, [d.date]: !all }))
+        return (
+          <Section
+            key={d.date}
+            title={
+              d.date === today ? 'Hôm nay' : `${weekdayShort(d.date)} ${formatIsoDate(d.date).slice(0, 5)}`
+            }
+            side={formatVND(d.total)}
+          >
+            {d.orders.map((o, i) => (
+              <div
+                key={`${o.orderId}-${o.moved}`}
+                className={i < rows.length ? 'contents' : 'hidden print:contents'}
+              >
+                <Cell
+                  to="/don-hang/$id"
+                  params={{ id: o.orderId }}
+                  title={o.customerName}
+                  sub={`#${String(o.code).padStart(4, '0')} ${orderNote(o)}`.trim()}
+                  side={<Money value={o.base} tone={o.base < 0 ? 'negative' : undefined} />}
+                />
+              </div>
+            ))}
+            {left > 0 || all ? (
+              <div className="no-print contents">
+                <Cell
+                  title={all ? 'Thu gọn' : recent ? `${left} đơn nữa` : `${left} đơn`}
+                  expanded={all}
+                  onClick={toggle}
+                />
+              </div>
+            ) : null}
+          </Section>
+        )
+      })}
     </div>
   )
 }

@@ -617,6 +617,23 @@ describe('Thông báo §9', () => {
   })
 })
 
+describe('S75 — nhóm nhiều khách', () => {
+  it('một khách có đơn: lịch vẫn báo số khách chưa có đơn, kể cả với thợ không thấy đơn đó', async () => {
+    const date = toLocalDate(new Date())
+    const { appointment } = await createAppointment(auth('trang'), input({ date, guestCount: 3 }))
+    const left = async (k: SeedKey) =>
+      (await listAppointments(auth(k), { from: date, to: date, filter: 'active' })).items.find(
+        (i) => i.id === appointment.id,
+      )!
+    expect(await left('chin')).toMatchObject({ status: 'confirmed', guestsLeft: 3 })
+    await createOrderFromAppointment(auth('nhung'), appointment.id, { createRequestId: rid(), guestNo: 1 })
+    expect(await left('trang')).toMatchObject({ status: 'in_progress', guestsLeft: 2 })
+    await createOrderFromAppointment(auth('nhung'), appointment.id, { createRequestId: rid(), guestNo: 2 })
+    await createOrderFromAppointment(auth('nhung'), appointment.id, { createRequestId: rid(), guestNo: 3 })
+    expect(await left('trang')).toMatchObject({ status: 'in_progress', guestsLeft: 0 })
+  })
+})
+
 describe('Phạm vi và quyền', () => {
   it('24 — nhân viên bị thu quyền cơ sở: không đọc, không sửa lịch', async () => {
     const created = await owner.begin((tx) =>

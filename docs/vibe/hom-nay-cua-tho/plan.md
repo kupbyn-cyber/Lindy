@@ -1,6 +1,6 @@
 # Kế hoạch: Làm lại giao diện mobile Lindy OS (gói C)
 
-- Trạng thái: Đã duyệt (28/12/2026)
+- Trạng thái: Đang triển khai
 - Brief: ./brief.md
 - Dự án: `kupbyn-cyber/lindy`
 - Nhánh git: vibe/hom-nay-cua-tho
@@ -13,7 +13,7 @@
 ## Quyết định kỹ thuật
 - Giờ khai bù lưu cột riêng `attendance_days.declared_out_at`, `declared_at`; `check_out_at` (giờ máy chủ) không đụng tới (brief chốt).
 - Khai bù: chính người đó, ngày trước hôm nay, đã vào ca, chưa có giờ ra ca, tháng chưa khoá lương; giờ sau giờ vào, cùng ngày; khai lại được khi còn hợp lệ, mỗi lần một dòng `audit_logs`. Không ảnh hưởng công, lương (anh chốt không cần duyệt).
-- Không chấm công là cờ `staff_profiles.attendance_exempt` (mặc định false). `app.attendance_grid` trả `worked` thay `pending` cho người có cờ, ngày đã qua hoặc hôm nay, không có nghỉ. Công thức lương chỉ đếm `out/leave/unexcused` là vắng nên số tiền không đổi; chỉ hết `pending_days`. Migration bật cờ cho hồ sơ của tài khoản vai trò Chủ. Linh đổi được cho từng người ở Nhân viên.
+- Không chấm công là cờ `staff_profiles.attendance_exempt` (mặc định false). `app.attendance_grid` trả `worked` thay `pending` cho người có cờ, ngày đã qua hoặc hôm nay, không có nghỉ. Công thức lương chỉ đếm `out/leave/unexcused` là vắng nên số tiền không đổi; chỉ hết `pending_days`. Migration bật cờ cho hồ sơ của tài khoản vai trò Chủ. Không có công tắc trên giao diện (phản biện L8).
 - Quá giờ: qua giờ kết thúc hẹn hơn 2 tiếng, hoặc đã qua giờ kết thúc và quán đã đóng cửa. Áp cho Cần xử lý và thông báo `appointment.overdue`. Dòng khách ở Hôm nay vẫn ghi "quá giờ N phút" tính từ giờ kết thúc hẹn như bản vẽ. (Giả định: 2 tiếng tính từ giờ kết thúc, vì đơn thường mở 139 phút sau giờ bắt đầu, tính từ giờ bắt đầu thì hơn nửa số đơn vẫn bị báo nhầm.)
 - Nhiều thợ: dòng đơn có cờ `even` chỉ ở máy khách; tiền chia tính lại từ tiền thuần của dòng mỗi lần đổi giá, giảm giá. Sửa tay một ô thì mất cờ. Server không đổi luật (vẫn nhận số tiền từng thợ, tổng phải khớp).
 - Hoa hồng theo ngày: server thêm tên khách, tên món, thợ cùng làm vào `payslip.orders`; gom nhóm ở máy khách bằng hàm thuần.
@@ -34,20 +34,19 @@
 
 ## Chi tiết gói
 
-### ☐ Gói 1 — Migration 0039, server công và khai bù
+### ☑ Gói 1 — Migration 0039, server công và khai bù
 - Mục tiêu: DB biết giờ khai bù và người không chấm công.
 - File: tạo `db/migrations/0039_khai_bu_ra_ca.sql`, `tests/acceptance/khai-bu-ra-ca.test.ts` · sửa `src/server/attendance/{service,schema}.ts`, `src/routes/api/attendance/$action.ts`, `src/server/staff/{service,schema}.ts`, `src/routes/api/people/*`, `src/routes/_app/them/nhan-vien.tsx`, `src/components/cong/{views,AttendanceCard}.tsx`
 - Các bước:
   1. Cột `declared_out_at`, `declared_at` + CHECK (phải có `check_in_at`, không có `check_out_at`, sau giờ vào, hai cột cùng có hoặc cùng trống).
   2. `app.attendance_declare_out(p_branch, p_date, p_time)`; `app.attendance_check_out` giữ nguyên.
-  3. Cột `attendance_exempt`, `app.staff_attendance_exempt(p_branch, p_user, p_exempt)` (quyền `payroll.edit`, audit), viết lại `app.attendance_grid` cùng chữ ký.
+  3. Cột `attendance_exempt`, viết lại `app.attendance_grid` cùng chữ ký.
   4. `myToday` thêm `exempt`, `missingOut` (7 ngày gần nhất, mới nhất trước, tháng chưa khoá). `dayOf` thêm `declaredOut`, `canDeclareOut`.
   5. POST `/api/attendance/declare-out` `{date, time}`.
   6. Chấm công: ngày thiếu hiện "Thiếu ra ca" và nút Khai bù; ngày đã khai ghi "ra ca 21:05 (khai bù)". Người không chấm công thấy một dòng giải thích, không có thẻ Vào ca.
-  7. Nhân viên: công tắc "Phải chấm công / Không cần chấm công".
 - Xong khi: lint, typecheck, test mới pass; test gồm: chỉ khai cho mình, không khai hôm nay, không khai trước giờ vào, không khai ngày đã có giờ ra, không khai tháng đã khoá; bật cờ thì `pendingDays` về 0 mà `grossPay` không đổi, khoá lương được.
 
-### ☐ Gói 2 — Quá giờ, khách tới giờ, khách sắp tới
+### ☑ Gói 2 — Quá giờ, khách tới giờ, khách sắp tới
 - File: tạo `src/lib/today.ts`, `tests/unit/today.test.ts` · sửa `src/server/appointments/{service,overdue}.ts`, `src/components/lich/TodaySummary.tsx`, `tests/acceptance/*` có liên quan
 - Các bước:
   1. SQL quá giờ dùng chung cho `attentionList` và `notifyOverdue` (giờ đóng cửa theo `branch_booking_settings`, múi giờ cơ sở). Lịch có yêu cầu huỷ mà chưa quá giờ vẫn nằm ở `customerCancel`.
@@ -55,7 +54,7 @@
   3. Tổng quan của Linh, Nhung: thêm nhóm "Tới giờ, chưa lên đơn" trên "Khách sắp tới".
 - Xong khi: test đơn vị của `splitToday`; test nghiệp vụ: trễ 1 tiếng khi quán mở thì chưa báo, trễ 2 tiếng 1 phút thì báo, quá giờ và quán đóng cửa thì báo.
 
-### ☐ Gói 3 — Màn Hôm nay của thợ
+### ☑ Gói 3 — Màn Hôm nay của thợ
 - File: tạo `src/components/home/StaffToday.tsx`, `src/lib/create-order.ts` · sửa `src/routes/_app/index.tsx`, `src/routes/_app/lich/$id.tsx`, `src/routes/_app.tsx`
 - Các bước:
   1. Tài khoản không có `revenue.read_branch`: tiêu đề và mục dưới đáy là "Hôm nay". Thứ tự: chưa vào ca → thẻ Vào ca; Tới giờ, chưa lên đơn; Sắp tới + Đã xong; Ra ca, thiếu ra ca; việc cần xử lý; ba số tiền; biểu đồ.
@@ -63,7 +62,7 @@
   3. Người không có quyền tạo đơn không thấy nút.
 - Xong khi: 390px lúc 20:40 với khách hẹn 18:00 thì dòng đó nằm nửa trên màn, không cuộn; bấm hai lần không ra hai đơn.
 
-### ☐ Gói 4 — Lên đơn chọn nhiều thợ
+### ☑ Gói 4 — Lên đơn chọn nhiều thợ
 - File: sửa `src/lib/line-staff.ts`, `src/lib/order-draft.ts`, `src/components/don-hang/{OrderEditor,ExtraSheet}.tsx`, `tests/unit/{line-staff,order-draft}.test.ts`
 - Các bước:
   1. `defaultStaffOf` nhận mảng; hàng "Ai làm?" luôn hiện, chạm bật tắt, luôn còn ít nhất một người. Linh, Nhung: chạm đầu tiên thay người mặc định.
@@ -73,7 +72,7 @@
   5. Đơn Đang làm mở lại: dòng có tiền chia đúng bằng chia đều thì vẫn `even`.
 - Xong khi: 3 món, hai thợ: tối đa 2 chạm chọn thợ; đổi giá hoặc thêm giảm giá thì tiền chia tự khớp, tổng từng dòng luôn bằng tiền thuần.
 
-### ☐ Gói 5 — Lương theo ngày, tài liệu, đẩy lần 1
+### ☑ Gói 5 — Lương theo ngày, tài liệu, đẩy lần 1
 - File: tạo `src/lib/payslip-days.ts`, `tests/unit/payslip-days.test.ts` · sửa `src/server/payroll/service.ts`, `src/components/luong/Payslip.tsx`, `docs/DECISIONS.md`, `docs/OPEN_QUESTIONS.md`, `CLAUDE.md`
 - Các bước: nhóm theo ngày mới nhất trước, tổng ngày; hai ngày gần nhất mở sẵn (3 dòng rồi "N đơn nữa"), ngày cũ thu gọn; dòng dời tháng, hoàn tiền giữ nhãn; bản in bung hết. Ghi S75–S80.
 - Xong khi: tổng các ngày = cơ sở hoa hồng; build, lint, test pass; gộp `main`, đẩy, `/api/health` ready.
@@ -85,7 +84,7 @@
 
 ### ☐ Gói 7 — Năm màn theo bản vẽ
 - File: sửa `src/routes/_app/{index,them/index,don-hang/index,lich/index,them/luong}.tsx`, `src/components/{home,lich,luong,don-hang}/*`
-- Các bước: theo 6 bản vẽ Apple-*. Giữ bộ lọc theo người ở Lịch, bộ lọc trạng thái ở Đơn hàng. Thợ: tab Của tôi có số liệu từng mục; Linh, Nhung: tab Thêm có nhóm Của tôi trên cùng.
+- Các bước: theo 6 bản vẽ Apple-*. Giữ bộ lọc trạng thái ở Lịch và ở Đơn hàng (Lịch chưa từng có lọc theo người). Thợ: tab Của tôi có số liệu từng mục; Linh, Nhung: tab Thêm có nhóm Của tôi trên cùng.
 - Xong khi: đặt cạnh bản vẽ khớp bố cục; mọi lối vào cũ còn đủ.
 
 ### ☐ Gói 8 — Rà các màn còn lại
@@ -123,6 +122,7 @@
 - Chủ, quản lý vẫn gọi tab đầu là Tổng quan.
 
 ## Phản biện
+1 vòng, 15 lỗi, sửa cả 15. Đáng kể nhất: nhóm nhiều khách bị mất dấu (L2), chia lẻ ba thợ (L3), bỏ công tắc không chấm công (L8), kiểm bản mới bằng tên file asset (L4). Chi tiết: ./review.md
 
 ## Nhật ký triển khai
 - 28/12/2026: anh duyệt cả bốn điểm trong chat, yêu cầu làm liên tục tới khi lên web thật rồi thêm "làm luôn cả đi" (gồm đợt 2). Các điểm duyệt giữa chừng coi như đã duyệt.

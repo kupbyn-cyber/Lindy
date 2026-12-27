@@ -62,4 +62,4 @@ Gói C, bố cục mẫu A, **giữ đen trắng** (anh bỏ 3 bộ màu mận, 
 - Khai bù giờ ra ca không cần Nhung duyệt, app ghi rõ là giờ khai bù.
 - Linh không chấm công, số tiền lương tính như hiện nay.
 - Lúc đầu đợt 2 để sau Tết; vài phút sau anh đổi ý: **làm luôn cả hai đợt, đẩy lên web thật, làm liên tục không dừng hỏi**. Vẫn đẩy hai lần, luồng trước rồi giao diện, để lùi được từng phần.
-- Bản vẽ thiếu bộ lọc theo người ở Lịch, bộ lọc trạng thái ở Đơn hàng: phải giữ lại cả hai.
+- Bản vẽ thiếu bộ lọc trạng thái ở Lịch và ở Đơn hàng: phải giữ lại cả hai. (Lúc chốt ghi nhầm là lọc theo người; Lịch không có lọc này.)

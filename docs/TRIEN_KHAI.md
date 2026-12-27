@@ -8,7 +8,7 @@ Cập nhật 13/10/2026: dựng bằng `Dockerfile` riêng theo cách của CEN 
 |---|---|
 | Bảng quản lý | https://v2.tinhgon.xyz (mục **Triển khai website**) |
 | Địa chỉ app | **https://lindy.aiduocviec.com** (T05; tên miền cũ `lindy.n2.tinhgon.xyz` tự chuyển sang, trừ `/api/health` và API trạm in) |
-| Mã nguồn | GitHub `kupbyn-cyber/Lindy` (riêng tư), nhánh `main`. Chưa bật tự triển khai: push xong phải bấm **Triển khai lại** |
+| Mã nguồn | GitHub `kupbyn-cyber/Lindy` (riêng tư), nhánh `main`. Đẩy lên `main` là tự triển khai (xem mục Cập nhật bản mới) |
 | Gói | Vibe Host Starter: **2 dịch vụ tính cả website** (website Lindy + 1 DB là hết), **1 GB lưu trữ tính chung** ảnh website, DB và bản sao lưu; website 0,3 nhân, 512 MB RAM |
 | Database | PostgreSQL 16 `linhdy-db`, chỉ có địa chỉ nội bộ, gắn vào website ở trang DB → Website sử dụng; Vibe Host tự điền `DATABASE_URL`. Tạo lại website thì phải gắn lại (không còn chỗ để Vibe Host tự tạo DB) |
 
@@ -65,7 +65,7 @@ Nhật ký triển khai: dòng `[release]` cho biết bước chuẩn bị DB. S
 ## Cập nhật bản mới
 
 1. Sao lưu DB nếu bản mới có migration (mục **Sao lưu**).
-2. Push lên `main` → **Triển khai lại**.
+2. Push lên `main`: website tự triển khai. Vài phút sau tên file `/assets/*.js` trong HTML `/dang-nhap` phải đổi; không đổi thì bấm **Triển khai lại**.
 3. Xem nhật ký có `[release] Xong` và `/api/health` → `ready: true`.
 
 ## Đổi tên miền (T05, 03/11/2026)

@@ -480,7 +480,7 @@ body::before {
   display: flex;
   align-items: center;
 }
-.lo-cell + .lo-cell::before {
+.lo-cell::before {
   content: "";
   position: absolute;
   top: 0;
@@ -539,6 +539,12 @@ body::before {
 .lo-cell-action {
   flex: none;
   padding-right: 14px;
+}
+
+/* Dòng đầu khối không có đường kẻ, kể cả khi bọc thêm một lớp */
+.lo-group > .lo-cell:first-child::before,
+.lo-group > :first-child > .lo-cell:first-child::before {
+  display: none;
 }
 
 /* StatusChip: mỗi màu một nghĩa (S49, S51). Viền nhạt cùng tông như badge CEN. */
