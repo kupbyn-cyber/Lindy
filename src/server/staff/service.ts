@@ -48,9 +48,17 @@ export async function listPeople(auth: Auth, branchId?: string) {
       }[]
     >`select user_id, display_name, is_active, role_code, role_name from app.staff_people(${branch.id})`
     const profiles = await tx<
-      { userId: string; startDate: string; endDate: string | null; payMethod: 'cash' | 'transfer' }[]
+      {
+        userId: string
+        startDate: string
+        endDate: string | null
+        payMethod: 'cash' | 'transfer'
+        /** Không phải chấm công (S77) */
+        attendanceExempt: boolean
+      }[]
     >`
-      select user_id, start_date::text, end_date::text, pay_method from staff_profiles where branch_id = ${branch.id}`
+      select user_id, start_date::text, end_date::text, pay_method, attendance_exempt
+      from staff_profiles where branch_id = ${branch.id}`
     const policies = await tx<PolicyRow[]>`
       select user_id, effective_month::text, base_salary, commission_bps, leave_days, manager_kpi, reason, updated_at
       from staff_policy_versions where branch_id = ${branch.id}
@@ -132,12 +140,16 @@ export async function saveProfile(
     startDate: string
     endDate: string | null
     payMethod: 'cash' | 'transfer'
+    /** Không gửi: giữ nguyên */
+    attendanceExempt?: boolean
   },
 ) {
   const branch = requireEdit(auth, input.branchId)
   await withUser(auth.userId, async (tx) => {
     await tx`select app.staff_profile_save(${branch.id}, ${input.userId}, ${input.startDate}::date,
                                            ${input.endDate}::date, ${input.payMethod})`
+    if (input.attendanceExempt !== undefined)
+      await tx`select app.staff_attendance_exempt(${branch.id}, ${input.userId}, ${input.attendanceExempt})`
   })
   return listPeople(auth, branch.id)
 }

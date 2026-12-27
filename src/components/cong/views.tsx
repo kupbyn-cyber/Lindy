@@ -15,17 +15,31 @@ import {
   useToast,
 } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
-import { DAY_LABEL, DAY_SHORT, DAY_TONE, type DayCounts, type DayStatus } from '~/lib/attendance'
+import {
+  canDeclareOut,
+  DAY_LABEL,
+  DAY_SHORT,
+  DAY_TONE,
+  type DayCounts,
+  type DayStatus,
+} from '~/lib/attendance'
 import { useCan } from '~/lib/me'
 import type { ChipTone } from '~/lib/status-tone'
 import { formatIsoDate, toLocalTime, weekdayOf, weekdayShort } from '~/lib/time'
 import type { DayBoard, DayView, MonthSheet, myMonth } from '~/server/attendance/service'
+import { DeclareOutSheet } from './DeclareOutSheet'
 import { DateNav, LeaveList, LeaveSheet, MonthNav } from './parts'
 
 type MyMonth = Awaited<ReturnType<typeof myMonth>>
 
-const times = (d: { checkIn: string | null; checkOut: string | null }) =>
-  d.checkIn ? `${toLocalTime(d.checkIn)}${d.checkOut ? `–${toLocalTime(d.checkOut)}` : ''}` : ''
+const times = (d: { checkIn: string | null; checkOut: string | null; declaredOut: string | null }) =>
+  !d.checkIn
+    ? ''
+    : d.checkOut
+      ? `${toLocalTime(d.checkIn)}–${toLocalTime(d.checkOut)}`
+      : d.declaredOut
+        ? `${toLocalTime(d.checkIn)}–${toLocalTime(d.declaredOut)} (khai bù)`
+        : toLocalTime(d.checkIn)
 
 /** Câu tóm tắt ngày nghỉ: "Đã nghỉ 2/3 ngày được hưởng" */
 function absentLine(c: DayCounts, leaveDays: number | null) {
@@ -73,7 +87,9 @@ export function MyMonthView(props: { month: string; onMonth: (m: string) => void
           </Note>
         ) : null}
         <span className="caption text-ink-muted">
-          Ngày chưa duyệt chưa tính là ngày nghỉ. Quên vào ca thì báo Nhung bổ sung công.
+          {d.exempt
+            ? 'Bạn không phải chấm công: ngày không đăng ký nghỉ tính là đi làm.'
+            : 'Ngày chưa duyệt chưa tính là ngày nghỉ. Quên vào ca thì báo Nhung bổ sung công.'}
         </span>
       </section>
       <Button block onClick={() => setLeaveOpen(true)}>
@@ -89,7 +105,7 @@ export function MyMonthView(props: { month: string; onMonth: (m: string) => void
         <h2 className="overline m-0 text-ink-muted">Từng ngày</h2>
         <div className="flex flex-col">
           {days.map((x) => (
-            <DayRow key={x.date} d={x} today={d.today} />
+            <DayRow key={x.date} d={x} today={d.today} lockedUntil={d.lockedUntil} />
           ))}
           {days.length === 0 ? <p className="body m-0 text-ink-muted">Chưa có ngày nào.</p> : null}
         </div>
@@ -127,9 +143,12 @@ const dayMeta = (d: DayView) => [
   d.note,
 ]
 
-function DayRow(props: { d: DayView; today: string }) {
+function DayRow(props: { d: DayView; today: string; lockedUntil: string | null }) {
   const { d } = props
   const [photo, setPhoto] = useState(false)
+  const [declare, setDeclare] = useState(false)
+  const canDeclare = canDeclareOut(d, props.today, props.lockedUntil)
+  const missing = canDeclare && !d.declaredOut
   const label = `${weekdayShort(d.date)} ${formatIsoDate(d.date).slice(0, 5)}`
   const meta = dayMeta(d).filter(Boolean).join(' · ')
   return (
@@ -139,14 +158,32 @@ function DayRow(props: { d: DayView; today: string }) {
           {label}
           {d.date === props.today ? ' · hôm nay' : ''}
         </span>
-        {meta ? <span className="caption text-ink-muted">{meta}</span> : null}
+        {meta || missing ? (
+          <span className="caption text-ink-muted">
+            {meta}
+            {missing ? <span className="text-warning">{meta ? ' · ' : ''}thiếu ra ca</span> : null}
+          </span>
+        ) : null}
       </span>
+      {canDeclare ? (
+        <Button variant="quiet" onClick={() => setDeclare(true)}>
+          {missing ? 'Khai bù' : 'Sửa giờ'}
+        </Button>
+      ) : null}
       {d.photo && !d.photo.purged ? (
         <IconButton label="Xem ảnh vào ca" onClick={() => setPhoto(true)}>
           <Icon name="camera" />
         </IconButton>
       ) : null}
       <StatusChip tone={DAY_TONE[d.status]}>{DAY_LABEL[d.status]}</StatusChip>
+      {declare && d.checkIn ? (
+        <DeclareOutSheet
+          date={d.date}
+          checkIn={d.checkIn}
+          current={d.declaredOut}
+          onClose={() => setDeclare(false)}
+        />
+      ) : null}
       {d.photo && photo ? (
         <Sheet open title={`Ảnh vào ca · ${label}`} onClose={() => setPhoto(false)}>
           <CheckInPhoto id={d.photo.id} />
@@ -216,7 +253,7 @@ export function DayBoardView(props: { date?: string; onDate: (d: string) => void
               <span className="body lo-row-title">{p.name}</span>
               <span className="lo-row-meta caption">
                 {[
-                  times(p) || (p.status === 'closed' ? '' : 'Chưa vào ca'),
+                  times(p) || (p.exempt ? 'Không chấm công' : p.status === 'closed' ? '' : 'Chưa vào ca'),
                   p.autoApproved ? 'tự duyệt' : '',
                   p.hasLeave ? 'có đơn nghỉ đã duyệt' : '',
                   p.note,
@@ -271,7 +308,7 @@ function DecideSheet(props: {
   const toast = useToast()
   const current: Decision | null = p.decided
   const [status, setStatus] = useState<Decision>(
-    current ?? (p.checkIn ? 'worked' : p.hasLeave ? 'leave' : 'unexcused'),
+    current ?? (p.checkIn ? 'worked' : p.hasLeave || p.exempt ? 'leave' : 'unexcused'),
   )
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)

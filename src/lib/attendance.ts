@@ -32,6 +32,15 @@ export function countDays(days: { status: DayStatus }[]): DayCounts {
   return { ...c, absent: c.leave + c.unexcused + c.out }
 }
 
+/** Ngày đã vào ca mà không có giờ ra, còn khai bù được (S76). Tháng đã khoá lương thì thôi. */
+export function canDeclareOut(
+  d: { date: string; checkIn: string | null; checkOut: string | null },
+  today: string,
+  lockedUntil: string | null,
+) {
+  return !!d.checkIn && !d.checkOut && d.date < today && (!lockedUntil || d.date > lockedUntil)
+}
+
 export type LeaveStatus = 'requested' | 'approved' | 'rejected' | 'cancelled'
 
 export const LEAVE_LABEL: Record<LeaveStatus, string> = {

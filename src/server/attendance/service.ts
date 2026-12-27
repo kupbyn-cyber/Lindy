@@ -29,15 +29,16 @@ async function grid(tx: Tx, branchId: string, from: string, to: string) {
     from app.attendance_grid(${branchId}, ${from}::date, ${to}::date)`
 }
 
-type DayExtra = { autoApproved: boolean; photoId: string | null; purged: boolean }
+type DayExtra = { autoApproved: boolean; photoId: string | null; purged: boolean; declaredOutAt: Date | null }
 
-/** Nhãn tự duyệt và ảnh vào ca (S59–S61), theo người và ngày; RLS lọc như dòng công. */
+/** Nhãn tự duyệt, ảnh vào ca (S59–S61), giờ ra ca khai bù (S76), theo người và ngày; RLS lọc như dòng công. */
 async function extras(tx: Tx, branchId: string, from: string, to: string) {
   const rows = await tx<({ userId: string; workDate: string } & DayExtra)[]>`
-    select a.user_id, a.work_date::text, a.auto_approved, p.id as photo_id, p.purged_at is not null as purged
+    select a.user_id, a.work_date::text, a.auto_approved, p.id as photo_id, p.purged_at is not null as purged,
+           a.declared_out_at
     from attendance_days a left join attendance_photos p on p.attendance_day_id = a.id
     where a.branch_id = ${branchId} and a.work_date between ${from}::date and ${to}::date
-      and (a.auto_approved or p.id is not null)`
+      and (a.auto_approved or p.id is not null or a.declared_out_at is not null)`
   return new Map(rows.map((r) => [`${r.userId}|${r.workDate}`, r]))
 }
 
@@ -54,6 +55,8 @@ const dayOf = (r: GridRow, x?: Map<string, DayExtra>) => {
     photo: e?.photoId ? { id: e.photoId, purged: e.purged } : null,
     checkIn: iso(r.checkInAt),
     checkOut: iso(r.checkOutAt),
+    /** Giờ ra ca tự khai hôm sau (S76); giờ máy chủ thì nằm ở checkOut */
+    declaredOut: iso(e?.declaredOutAt ?? null),
     note: r.note,
     hasLeave: !!r.leaveId,
     closedReason: r.closedReason,
@@ -72,6 +75,13 @@ async function names(tx: Tx, branchId: string) {
   const rows = await tx<{ userId: string; displayName: string }[]>`
     select user_id, display_name from app.staff_people(${branchId})`
   return new Map(rows.map((r) => [r.userId, r.displayName]))
+}
+
+/** Người không phải chấm công (S77): không hiện thẻ Vào ca, ngày không vào ca tính là đi làm. */
+async function exemptIds(tx: Tx, branchId: string) {
+  const rows = await tx<{ userId: string }[]>`
+    select user_id from staff_profiles where branch_id = ${branchId} and attendance_exempt`
+  return new Set(rows.map((r) => r.userId))
 }
 
 // ---------------------------------------------------------------- Đơn nghỉ (đọc)
@@ -145,12 +155,23 @@ export type LeaveView = ReturnType<typeof leaveView>
 
 // ---------------------------------------------------------------- Hôm nay của tôi (thẻ Tổng quan)
 
+/** Nhắc thiếu giờ ra ca của mấy ngày gần nhất, không dồn việc cũ (S76) */
+const MISSING_OUT_DAYS = 7
+
 export async function myToday(auth: Auth, branchId?: string) {
   const branch = requireBranch(auth, branchId)
   if (!hasPerm(auth, branch.id, 'attendance.own')) throw forbidden()
   return withUser(auth.userId, async (tx) => {
-    const { today } = await todayOf(tx, branch.id)
+    const { today, lockedUntil } = await todayOf(tx, branch.id)
     const [row] = (await grid(tx, branch.id, today, today)).filter((r) => r.userId === auth.userId)
+    const missing = await tx<{ date: string; checkInAt: Date }[]>`
+      select work_date::text as date, check_in_at from attendance_days
+      where branch_id = ${branch.id} and user_id = ${auth.userId}
+        and work_date between ${addDays(today, -MISSING_OUT_DAYS)}::date and ${addDays(today, -1)}::date
+        and (${lockedUntil}::date is null or work_date > ${lockedUntil}::date)
+        and check_in_at is not null and check_out_at is null and declared_out_at is null
+      order by work_date desc`
+    const exempt = (await exemptIds(tx, branch.id)).has(auth.userId)
     const [clock] = await tx<{ now: Date; tz: string }[]>`select now(), app.branch_tz(${branch.id}) as tz`
     return {
       today,
@@ -160,8 +181,11 @@ export async function myToday(auth: Auth, branchId?: string) {
       name: auth.displayName,
       // Chưa có hồ sơ: không hiện thẻ Vào ca
       hasProfile: !!row,
+      exempt,
+      /** Ngày đã vào ca mà không có giờ ra, mới nhất trước */
+      missingOut: exempt ? [] : missing.map((m) => ({ date: m.date, checkIn: iso(m.checkInAt)! })),
       day: row ? dayOf(row, await extras(tx, branch.id, today, today)) : null,
-      canCheckIn: !!row && row.status !== 'out',
+      canCheckIn: !!row && row.status !== 'out' && !exempt,
     }
   })
 }
@@ -179,6 +203,17 @@ export async function checkOut(auth: Auth, branchId?: string) {
   const branch = requireBranch(auth, branchId)
   if (!hasPerm(auth, branch.id, 'attendance.own')) throw forbidden('Không có quyền chấm công.')
   await withUser(auth.userId, (tx) => tx`select app.attendance_check_out(${branch.id})`)
+  return myToday(auth, branch.id)
+}
+
+/** Khai bù giờ ra ca của chính mình cho một ngày đã qua (S76). Không cần duyệt, không đổi công. */
+export async function declareOut(auth: Auth, input: { branchId?: string; date: string; time: string }) {
+  const branch = requireBranch(auth, input.branchId)
+  if (!hasPerm(auth, branch.id, 'attendance.own')) throw forbidden('Không có quyền chấm công.')
+  await withUser(
+    auth.userId,
+    (tx) => tx`select app.attendance_declare_out(${branch.id}, ${input.date}::date, ${input.time}::time)`,
+  )
   return myToday(auth, branch.id)
 }
 
@@ -216,6 +251,7 @@ export async function myMonth(auth: Auth, input: { branchId?: string; month?: st
       month: m.ym,
       today,
       lockedUntil,
+      exempt: (await exemptIds(tx, branch.id)).has(auth.userId),
       profile: profile ?? null,
       leaveDays: policy?.leaveDays ?? null,
       days,
@@ -236,13 +272,19 @@ export async function dayBoard(auth: Auth, input: { branchId?: string; date?: st
     const who = await names(tx, branch.id)
     const rows = (await grid(tx, branch.id, date, date)).filter((r) => r.status !== 'out')
     const x = await extras(tx, branch.id, date, date)
+    const exempt = await exemptIds(tx, branch.id)
     const pendingLeaves = await tx<LeaveRow[]>`
       ${LEAVE_SELECT(tx)}
       where l.branch_id = ${branch.id} and l.status = 'requested'
       order by l.from_date
       limit 100`
     const people = rows
-      .map((r) => ({ userId: r.userId, name: who.get(r.userId) ?? '—', ...dayOf(r, x) }))
+      .map((r) => ({
+        userId: r.userId,
+        name: who.get(r.userId) ?? '—',
+        exempt: exempt.has(r.userId),
+        ...dayOf(r, x),
+      }))
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
     return {
       date,

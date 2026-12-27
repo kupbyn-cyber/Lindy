@@ -16,6 +16,7 @@ export const ProfileBody = z.strictObject({
   startDate: isoDate('Chọn ngày vào làm.'),
   endDate: isoDate('Ngày nghỉ việc không hợp lệ.').nullable(),
   payMethod: z.enum(['cash', 'transfer'], 'Chọn cách nhận lương.'),
+  attendanceExempt: z.boolean().optional(),
 })
 
 export const PolicyBody = z.strictObject({

@@ -90,7 +90,9 @@ function Page() {
                     {p.profile
                       ? `Vào làm ${formatIsoDate(p.profile.startDate)}${
                           p.profile.endDate ? ` · nghỉ việc ${formatIsoDate(p.profile.endDate)}` : ''
-                        } · ${p.profile.payMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}`
+                        } · ${
+                          p.profile.payMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'
+                        }${p.profile.attendanceExempt ? ' · không chấm công' : ''}`
                       : 'Chưa có hồ sơ'}
                   </span>
                 </span>
@@ -216,6 +218,7 @@ function PersonSheet(props: {
   const [start, setStart] = useState(p.profile?.startDate ?? '')
   const [end, setEnd] = useState(p.profile?.endDate ?? '')
   const [pay, setPay] = useState<'cash' | 'transfer'>(p.profile?.payMethod ?? 'transfer')
+  const [exempt, setExempt] = useState(p.profile?.attendanceExempt ?? false)
   const [busy, setBusy] = useState<'profile' | 'policy' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -234,7 +237,13 @@ function PersonSheet(props: {
     try {
       props.onSaved(
         await api<PeopleData>('/api/people/profile', {
-          body: { userId: p.userId, startDate: start, endDate: end || null, payMethod: pay },
+          body: {
+            userId: p.userId,
+            startDate: start,
+            endDate: end || null,
+            payMethod: pay,
+            attendanceExempt: exempt,
+          },
         }),
       )
       toast(`Đã lưu hồ sơ ${p.name}.`)
@@ -302,6 +311,20 @@ function PersonSheet(props: {
               value={pay}
               onChange={(v) => setPay(v as 'cash' | 'transfer')}
             />
+            <SegmentedControl
+              ariaLabel="Chấm công"
+              options={[
+                { value: 'yes', label: 'Phải chấm công' },
+                { value: 'no', label: 'Không chấm công' },
+              ]}
+              value={exempt ? 'no' : 'yes'}
+              onChange={(v) => setExempt(v === 'no')}
+            />
+            {exempt ? (
+              <p className="caption m-0 text-ink-muted">
+                Ngày không vào ca tính là đi làm. Ngày nghỉ thì đăng ký nghỉ hoặc ghi ở Duyệt công.
+              </p>
+            ) : null}
             <p className="caption m-0 text-ink-muted">
               Ngày trước khi vào làm và sau ngày nghỉ việc tính là ngày vắng. Để trống ngày nghỉ việc khi còn
               làm.

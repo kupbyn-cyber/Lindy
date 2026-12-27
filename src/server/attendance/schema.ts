@@ -15,6 +15,12 @@ export const DecideBody = z.strictObject({
   note,
 })
 
+export const DeclareOutBody = z.strictObject({
+  branchId: z.uuid().optional(),
+  date: isoDate('Chọn ngày.'),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Chọn giờ ra ca.'),
+})
+
 export const ApproveAllBody = z.strictObject({
   branchId: z.uuid().optional(),
   date: isoDate('Chọn ngày.'),

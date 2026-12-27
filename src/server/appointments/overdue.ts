@@ -1,7 +1,18 @@
-// Việc nền: lịch đã qua giờ kết thúc mà chưa đánh dấu đến/không đến (K02) → báo một lần cho người có quyền lịch mở rộng.
+// Quá giờ (K02, sửa ở S75): quán mở đơn lúc tính tiền nên khách đang ngồi làm vẫn "chưa có đơn". Chỉ coi là quá giờ khi
+// đã qua giờ kết thúc hẹn hơn 2 tiếng, hoặc đã qua giờ kết thúc mà quán đóng cửa rồi.
+// Việc nền: lịch quá giờ mà chưa có đơn, chưa huỷ → báo một lần cho người có quyền lịch mở rộng.
 import { formatIsoDate, toLocalDate, toLocalTime } from '~/lib/time'
-import { withWorker } from '../db/client'
+import { type Tx, withWorker } from '../db/client'
 import { emitSystemEvent } from '../notifications/emit'
+
+/** Điều kiện quá giờ của dòng lịch mang tên `a` trong câu truy vấn. Giờ đóng cửa theo cài đặt và múi giờ cơ sở. */
+export const isOverdue = (tx: Tx) => tx`(
+  a.end_at < now()
+  and (a.end_at < now() - interval '2 hours'
+       or now() >= (select ((a.start_at at time zone br.timezone)::date + coalesce(st.close_time, time '21:00'))
+                           at time zone br.timezone
+                    from branches br left join branch_booking_settings st on st.branch_id = br.id
+                    where br.id = a.branch_id)))`
 
 export async function notifyOverdue() {
   return withWorker(async (tx) => {
@@ -12,7 +23,7 @@ export async function notifyOverdue() {
       select a.id, a.branch_id, a.customer_display_name, a.start_at, b.timezone
       from appointments a join branches b on b.id = a.branch_id
       where a.status in ('pending', 'confirmed')
-        and a.end_at < now() and a.end_at > now() - interval '24 hours'
+        and ${isOverdue(tx)} and a.end_at > now() - interval '24 hours'
         and not exists (select 1 from notification_events e where e.dedupe_key = 'overdue:' || a.id::text)
       order by a.end_at
       limit 100`

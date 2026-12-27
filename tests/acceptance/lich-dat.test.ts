@@ -1,11 +1,12 @@
 // Kiểm thử nghiệm thu module lịch đặt §13: test 01–20, 24, 25 (21–23 thử tay trên iPhone; 26–36 ở Đợt 2, 3).
 // Kèm test bảo mật S04, S05, S11, S12, S13 (kế hoạch 9.2).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { addDays, fromLocal, toLocalDate } from '../../src/lib/time'
+import { addDays, toLocalDate } from '../../src/lib/time'
 import { createUser, revokeBranch } from '../../src/server/admin/users'
 import { notifyOverdue } from '../../src/server/appointments/overdue'
 import { CreateBody, UpdateBody } from '../../src/server/appointments/schema'
 import {
+  attentionList,
   auditTrail,
   checkWarnings,
   createAppointment,
@@ -568,26 +569,51 @@ describe('Thông báo §9', () => {
     expect(text).not.toMatch(/Ngọc Hân|0911222333|dị ứng/)
   })
 
-  it('K02 — lịch qua giờ kết thúc chưa đánh dấu → báo một lần cho Linh, Nhung, Chin', async () => {
+  /** Lịch của Trang, giờ kết thúc cách đây `minutesAgo` phút */
+  async function endedAgo(minutesAgo: number) {
     const today = toLocalDate(new Date())
     const { appointment } = await createAppointment(
       auth('trang'),
       input({ date: today, startTime: '00:00', endTime: '00:15' }),
     )
-    // Ép lịch vào quá khứ gần, luôn nằm trong cùng một ngày (không vắt qua nửa đêm, kể cả khi test chạy lúc 00:xx)
-    let end = new Date(Date.now() - 60_000)
-    let start = new Date(end.getTime() - 10 * 60_000)
-    if (toLocalDate(start) !== toLocalDate(end)) {
-      end = new Date(fromLocal(toLocalDate(end), '00:00').getTime() - 60 * 60_000) // 23:00 hôm trước
-      start = new Date(end.getTime() - 30 * 60_000)
-    }
+    const end = new Date(Date.now() - minutesAgo * 60_000)
+    const start = new Date(end.getTime() - 5 * 60_000)
     await owner`update appointments set start_at = ${start}, end_at = ${end} where id = ${appointment.id}`
+    return { id: appointment.id, sameDay: toLocalDate(start) === today }
+  }
+  const overdueEvents = async (id: string) =>
+    (await eventsFor(id)).filter((e) => e.type === 'appointment.overdue')
+  const closeAt = (t: string) =>
+    owner`update branch_booking_settings set close_time = ${t}::time where branch_id = ${seed().branchIds.HTK!}`
+
+  it('S75 — quá giờ hẹn hơn 2 tiếng mà chưa có đơn → báo một lần cho Linh, Nhung, Chin', async () => {
+    const { id } = await endedAgo(121)
     await notifyOverdue()
     await notifyOverdue()
-    const ev = (await eventsFor(appointment.id)).filter((e) => e.type === 'appointment.overdue')
+    const ev = await overdueEvents(id)
     expect(ev.length).toBe(1)
     expect(ev[0]!.recipients).not.toContain(seed().users.trang!.id)
     expect(ev[0]!.recipients).toContain(seed().users.chin!.id)
+    expect((await attentionList(auth('nhung'))).overdue.map((i) => i.id)).toContain(id)
+  })
+
+  it('S75 — quán còn mở, qua giờ hẹn chưa tới 2 tiếng: khách đang làm, chưa báo; quán đóng cửa thì báo', async () => {
+    const { id, sameDay } = await endedAgo(20)
+    try {
+      await closeAt('23:59')
+      if (sameDay) {
+        await notifyOverdue()
+        expect(await overdueEvents(id)).toHaveLength(0)
+        expect((await attentionList(auth('nhung'))).overdue.map((i) => i.id)).not.toContain(id)
+      }
+      // Đóng cửa sớm hơn lúc này: đã qua giờ đóng cửa của ngày hẹn
+      await owner`update branch_booking_settings set open_time = '00:00', close_time = '00:01' where branch_id = ${seed().branchIds.HTK!}`
+      await notifyOverdue()
+      expect(await overdueEvents(id)).toHaveLength(1)
+      expect((await attentionList(auth('nhung'))).overdue.map((i) => i.id)).toContain(id)
+    } finally {
+      await owner`update branch_booking_settings set open_time = '09:00', close_time = '21:00' where branch_id = ${seed().branchIds.HTK!}`
+    }
   })
 })
 

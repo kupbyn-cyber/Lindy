@@ -10,6 +10,7 @@ import { type Tx, withUser } from '../db/client'
 import { type DepositBlock, type DepositState, depositBlock, depositState } from '../deposits/view'
 import { conflict, forbidden, invalid, notFound } from '../http/errors'
 import { emitEvent } from '../notifications/emit'
+import { isOverdue } from './overdue'
 import { type ApptCan, type ApptStatus, appointmentCan } from './policy'
 import type { CreateInput, ListFilter, UpdateInput } from './schema'
 
@@ -488,7 +489,7 @@ export async function listAppointments(
 }
 
 /**
- * Danh sách Cần xử lý cho người có quyền lịch mở rộng (§7.1). Quá giờ theo K02: qua giờ kết thúc.
+ * Danh sách Cần xử lý cho người có quyền lịch mở rộng (§7.1). Quá giờ theo S75 (./overdue).
  * Cọc (Đợt 3): cọc chờ xác nhận (Nhung, Linh), lịch chưa cọc (K16), cọc chờ hoàn/giữ (Linh, Nhung, Chin).
  */
 export async function attentionList(auth: Auth, branchId?: string) {
@@ -504,12 +505,13 @@ export async function attentionList(auth: Auth, branchId?: string) {
     }
   return withUser(auth.userId, async (tx) => {
     const s = await loadSettings(tx, branch.id)
-    const rows = await tx<Row[]>`
-      select a.*, dp.deposit_pending, dp.deposit_held, dp.deposit_any from appointments a ${DEPOSIT_COLS(tx)}
-      where branch_id = ${branch.id} and status in ('pending', 'confirmed')
-        and (customer_cancel_reported_at is not null or end_at < now())
-        and end_at > now() - interval '7 days'
-      order by start_at limit 200`
+    const rows = await tx<(Row & { overdue: boolean })[]>`
+      select a.*, dp.deposit_pending, dp.deposit_held, dp.deposit_any, ${isOverdue(tx)} as overdue
+      from appointments a ${DEPOSIT_COLS(tx)}
+      where a.branch_id = ${branch.id} and a.status in ('pending', 'confirmed')
+        and (a.customer_cancel_reported_at is not null or ${isOverdue(tx)})
+        and a.end_at > now() - interval '7 days'
+      order by a.start_at limit 200`
     // Lịch cần cọc còn việc: chưa cọc (còn mở, chưa qua giờ), cọc chờ xác nhận, cọc còn giữ khi lịch đã kết thúc
     const dep = await tx<Row[]>`
       select a.*, dp.deposit_pending, dp.deposit_held, dp.deposit_any from appointments a ${DEPOSIT_COLS(tx)}
@@ -518,7 +520,6 @@ export async function attentionList(auth: Auth, branchId?: string) {
           or (not dp.deposit_any and a.status in ('pending', 'confirmed') and a.end_at > now())
           or (dp.deposit_held > 0 and a.status in ('cancelled', 'no_show', 'completed')))
       order by a.start_at limit 200`
-    const now = Date.now()
     const item = (r: Row) => toItem(r, auth.userId, s.timezone)
     const can = (p: string) => hasPerm(auth, branch.id, p)
     // Cọc xử lý khác gợi ý (hoàn khi nên giữ, hoặc ngược lại) → Linh xem lại [P49]
@@ -546,10 +547,8 @@ export async function attentionList(auth: Auth, branchId?: string) {
             )
             .map(item)
         : [],
-      overdue: rows.filter((r) => new Date(r.endAt).getTime() < now).map(item),
-      customerCancel: rows
-        .filter((r) => r.customerCancelReportedAt && new Date(r.endAt).getTime() >= now)
-        .map(item),
+      overdue: rows.filter((r) => r.overdue).map(item),
+      customerCancel: rows.filter((r) => r.customerCancelReportedAt && !r.overdue).map(item),
     }
   })
 }
