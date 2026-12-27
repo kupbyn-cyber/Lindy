@@ -1,15 +1,22 @@
+// Của tôi (S80): tab cuối của thợ, mỗi mục hiện sẵn số liệu để khỏi phải bấm vào mới biết. Linh, Nhung có thêm các nhóm
+// quản lý ở dưới và tab tên là Thêm.
 // Thêm (S40): mục chia nhóm theo việc — Hằng ngày, Tiền và báo cáo, Nhân sự, Cài đặt quán, Dữ liệu, Cá nhân. Mục và nhóm
 // hiện theo quyền (server, DB kiểm lại). Mục có việc chờ hiện số, lấy lại số của thẻ Cần xử lý ở Tổng quan.
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ConfirmDialog, Icon, ScreenHeader, StatusChip } from '~/components/ui'
+import { Cell, ConfirmDialog, ScreenHeader, Section, StatusChip } from '~/components/ui'
 import { api } from '~/lib/api'
+import { canDeclareOut } from '~/lib/attendance'
 import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useBranch, useCan, useMe } from '~/lib/me'
+import { formatVND } from '~/lib/money'
 import { disableThisDevice } from '~/lib/push-client'
 import { LABEL_TONE } from '~/lib/status-tone'
-import { formatIsoDate } from '~/lib/time'
+import { formatIsoDate, toLocalDate } from '~/lib/time'
+import type { myMonth } from '~/server/attendance/service'
+import type { listExpenses } from '~/server/expenses/service'
+import type { listAdvances } from '~/server/payroll/advances'
 import type { overview } from '~/server/reports/service'
 
 export const Route = createFileRoute('/_app/them/')({
@@ -18,35 +25,43 @@ export const Route = createFileRoute('/_app/them/')({
 })
 
 type Overview = Awaited<ReturnType<typeof overview>>
-type Item = { to: string; label: string; hint?: string; show: boolean; badge?: string | number | null }
-
-function Row(props: Item) {
-  return (
-    <Link to={props.to} className="lo-row lo-row-action">
-      <span className="lo-row-main">
-        <span className="body">{props.label}</span>
-        {props.hint ? <span className="lo-row-meta caption">{props.hint}</span> : null}
-      </span>
-      <span className="flex flex-none items-center gap-2">
-        {props.badge ? <StatusChip tone={LABEL_TONE.pendingCount}>{props.badge}</StatusChip> : null}
-        <Icon name="chevron-right" size={20} className="text-ink-muted" />
-      </span>
-    </Link>
-  )
+type MyMonth = Awaited<ReturnType<typeof myMonth>>
+type Advances = Awaited<ReturnType<typeof listAdvances>>
+type Expenses = Awaited<ReturnType<typeof listExpenses>>
+type Item = {
+  to: string
+  search?: Record<string, unknown>
+  label: string
+  hint?: string
+  show: boolean
+  /** Số liệu hiện sẵn bên phải (S80) */
+  value?: string | null
+  /** Có việc chờ: hiện chip thay số liệu */
+  badge?: string | number | null
 }
 
 function Group(props: { title: string; items: Item[] }) {
   const items = props.items.filter((i) => i.show)
   if (items.length === 0) return null
   return (
-    <section>
-      <h2 className="heading m-0 px-5 pt-4 pb-1">{props.title}</h2>
-      <div className="lo-group mx-4">
-        {items.map((i) => (
-          <Row key={i.to} {...i} />
-        ))}
-      </div>
-    </section>
+    <Section title={props.title}>
+      {items.map((i) => (
+        <Cell
+          key={i.to}
+          to={i.to}
+          search={i.search}
+          title={i.label}
+          sub={i.hint}
+          side={
+            i.badge ? (
+              <StatusChip tone={LABEL_TONE.pendingCount}>{i.badge}</StatusChip>
+            ) : (
+              (i.value ?? undefined)
+            )
+          }
+        />
+      ))}
+    </Section>
   )
 }
 
@@ -75,79 +90,152 @@ function MorePage() {
   }
 
   const readsAllPay = can('payroll.read_all_branch')
+  const manager = can('revenue.read_branch')
+  const month = toLocalDate(new Date()).slice(0, 7)
+  const own = can('attendance.own')
+  // Cùng khoá với các màn chi tiết: mở màn đó ra là có số ngay
+  const mine = useQuery({
+    queryKey: ['attendance', 'me', month],
+    queryFn: () => api<MyMonth>(`/api/attendance?view=me&month=${month}`),
+    enabled: own,
+    staleTime: 60_000,
+  })
+  const advances = useQuery({
+    queryKey: ['money', 'advances', 'all'],
+    queryFn: () => api<Advances>('/api/advances?filter=all'),
+    enabled: can('advance.request'),
+    staleTime: 60_000,
+  })
+  const expenses = useQuery({
+    queryKey: ['money', 'expenses', 'mine-pending'],
+    queryFn: () => api<Expenses>('/api/expenses?filter=pending'),
+    enabled: !manager && can('expense.request'),
+    staleTime: 60_000,
+  })
+  const m = mine.data
+  const missingOut =
+    m && !m.exempt
+      ? m.days.filter((d) => canDeclareOut(d, m.today, m.lockedUntil) && !d.declaredOut).length
+      : 0
+  const limit = advances.data?.limit
+  const myLeaves = m?.leaves.filter((l) => l.status === 'requested').length ?? 0
+  const myExpenses = expenses.data?.items.filter((e) => e.mine).length ?? 0
+  const pay = q.data?.myPay
 
   return (
-    <section className="pb-4">
-      <ScreenHeader title="Thêm" />
-      <p className="body m-0 px-4 text-ink-muted">
-        {[me.displayName, branch?.roleName, branch?.shortLabel].filter(Boolean).join(' · ')}
-      </p>
+    <section className="flex flex-col gap-5 px-4 pb-4">
+      <div>
+        <ScreenHeader
+          className="-mx-4"
+          title={manager ? 'Thêm' : 'Của tôi'}
+          sub={[me.displayName, branch?.roleName].filter(Boolean).join(', ')}
+        />
+      </div>
+
+      {manager ? (
+        <Group
+          title="Việc của quán"
+          items={[
+            {
+              to: '/them/chot-ngay',
+              label: 'Chốt quỹ',
+              show: CASH_CLOSE_ENABLED && can('cashbook.manage'),
+              badge: a?.closeOverdue ? `Chưa chốt ${formatIsoDate(a.closeOverdue).slice(0, 5)}` : null,
+            },
+            {
+              to: '/them/thu-chi',
+              label: 'Thu chi',
+              show: can('expense.request'),
+              badge: a ? sum(a.expensesToApprove, a.expensesToPay) : null,
+            },
+            {
+              to: '/lich/cham-cong',
+              search: { tab: 'duyet' },
+              label: 'Duyệt công, nghỉ',
+              show: can('attendance.approve'),
+              badge: a ? sum(a.pendingDays, a.leavesPending) : null,
+            },
+            {
+              to: '/them/can-xem-lai',
+              label: 'Cần xem lại',
+              show: can('review_queue.read'),
+              badge: a?.reviewTotal || null,
+            },
+          ]}
+        />
+      ) : null}
 
       <Group
-        title="Hằng ngày"
+        title={manager ? 'Công và lương của bạn' : 'Công và lương'}
         items={[
           {
-            to: '/them/chot-ngay',
-            label: 'Chốt quỹ',
-            show: CASH_CLOSE_ENABLED && can('cashbook.manage'),
-            badge: a?.closeOverdue ? `Chưa chốt ${formatIsoDate(a.closeOverdue).slice(0, 5)}` : null,
-          },
-          {
-            to: '/them/thu-chi',
-            label: 'Thu chi',
-            show: can('expense.request'),
-            badge: a ? sum(a.expensesToApprove, a.expensesToPay) : null,
+            to: '/them/luong',
+            label: readsAllPay ? 'Lương của bạn' : `Lương tháng ${Number(month.slice(5))}`,
+            // Linh, Nhung vào bảng lương cả quán ở nhóm Tiền và báo cáo
+            show: can('payroll.read_own') && !readsAllPay,
+            value: pay ? formatVND(pay.grossPay) : null,
           },
           {
             to: '/lich/cham-cong',
             label: 'Chấm công',
-            show: can('attendance.own') || can('attendance.approve'),
-            badge: a ? sum(a.pendingDays, a.leavesPending) : null,
-          },
-          {
-            to: '/them/can-xem-lai',
-            label: 'Cần xem lại',
-            show: can('review_queue.read'),
-            badge: a?.reviewTotal || null,
-          },
-        ]}
-      />
-
-      <Group
-        title="Tiền và báo cáo"
-        items={[
-          {
-            to: '/them/so-tien',
-            label: 'Sổ tiền',
-            hint: 'Số dư tiền mặt, tài khoản',
-            show: can('money_accounts.read_balance'),
-          },
-          {
-            to: '/them/bao-cao',
-            label: 'Báo cáo doanh thu',
-            hint: 'Theo ngày, tháng, thợ',
-            show: can('revenue.read_branch'),
-          },
-          {
-            to: '/them/luong',
-            label: 'Lương',
-            hint: readsAllPay ? 'Bảng lương, phiếu lương' : 'Lương tạm tính, phiếu lương',
-            show: can('payroll.read_own') || readsAllPay,
-            badge: a?.payrollToLock ? 'Chờ khoá' : a?.payrollUnpaid || null,
+            show: own,
+            value: m ? `${m.counts.worked} ngày${missingOut ? `, thiếu ${missingOut} ra ca` : ''}` : null,
           },
           {
             to: '/them/tam-ung',
             label: 'Tạm ứng',
-            hint: can('advance.approve')
-              ? 'Duyệt, chi tạm ứng'
-              : can('cashbook.manage')
-                ? 'Đề nghị, chi tạm ứng'
-                : 'Đề nghị tạm ứng',
+            hint: can('advance.approve') ? 'Duyệt, chi tạm ứng' : undefined,
             show: can('advance.request') || can('advance.approve'),
             badge: a ? sum(a.advancesToApprove, a.advancesToPay) : null,
+            value: limit?.baseSalary != null ? `Ứng được ${formatVND(limit.available)}` : null,
           },
         ]}
       />
+
+      {manager ? (
+        <Group
+          title="Tiền và báo cáo"
+          items={[
+            {
+              to: '/them/so-tien',
+              label: 'Sổ tiền',
+              hint: 'Số dư tiền mặt, tài khoản',
+              show: can('money_accounts.read_balance'),
+            },
+            {
+              to: '/them/bao-cao',
+              label: 'Báo cáo doanh thu',
+              hint: 'Theo ngày, tháng, thợ',
+              show: can('revenue.read_branch'),
+            },
+            {
+              to: '/them/luong',
+              label: 'Lương',
+              hint: 'Bảng lương, phiếu lương',
+              show: readsAllPay,
+              badge: a?.payrollToLock ? 'Chờ khoá' : a?.payrollUnpaid || null,
+            },
+          ]}
+        />
+      ) : (
+        <Group
+          title="Gửi duyệt"
+          items={[
+            {
+              to: '/lich/cham-cong',
+              label: 'Xin nghỉ',
+              show: own,
+              value: myLeaves ? `${myLeaves} chờ duyệt` : null,
+            },
+            {
+              to: '/them/thu-chi',
+              label: 'Đề nghị chi',
+              show: can('expense.request'),
+              value: myExpenses ? `${myExpenses} chờ duyệt` : null,
+            },
+          ]}
+        />
+      )}
 
       <Group
         title="Nhân sự"
@@ -217,15 +305,19 @@ function MorePage() {
       />
 
       <Group
-        title="Cá nhân"
+        title="Máy này"
         items={[
           { to: '/them/thong-bao', label: 'Thông báo', show: true },
           { to: '/them/doi-mat-khau', label: 'Đổi mật khẩu', show: true },
         ]}
       />
 
-      <div className="flex justify-center px-4 pt-4">
-        <button type="button" className="label lo-tap-text text-danger" onClick={() => setConfirm(true)}>
+      <div className="lo-group">
+        <button
+          type="button"
+          className="lo-row lo-row-action body justify-center! text-danger!"
+          onClick={() => setConfirm(true)}
+        >
           Đăng xuất
         </button>
       </div>

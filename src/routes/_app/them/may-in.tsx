@@ -46,7 +46,7 @@ function Page() {
     )
   }
   return (
-    <section className="flex flex-col gap-4 pt-1">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 px-4">
         <ScreenHeader className="-mx-4" title="Máy in bill" back={{ to: '/them', label: 'Về Thêm' }} />
         <p className="body m-0 text-ink-muted">
@@ -168,7 +168,7 @@ function Stations(props: { s: Setup }) {
           )}
         </div>
       ))}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button onClick={() => setCreating(true)}>Tạo mã kết nối</Button>
         <Button
           variant="primary"

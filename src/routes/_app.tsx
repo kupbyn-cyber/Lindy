@@ -56,7 +56,9 @@ function AppLayout() {
       </main>
       <nav className="lo-nav" aria-label="Điều hướng chính">
         {nav(manager).map((it) => {
-          const on = it.to === '/' ? pathname === '/' : pathname.startsWith(it.to)
+          // Chấm công nằm dưới /lich nhưng mở từ tab cuối (S81)
+          const at = pathname.startsWith('/lich/cham-cong') ? '/them' : pathname
+          const on = it.to === '/' ? at === '/' : at.startsWith(it.to)
           return (
             <Link
               key={it.to}

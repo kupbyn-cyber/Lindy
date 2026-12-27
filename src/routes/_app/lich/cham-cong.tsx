@@ -46,7 +46,7 @@ function Page() {
   return (
     <section className="flex flex-col gap-4 px-4 pb-4">
       <div className="flex flex-col gap-1">
-        <ScreenHeader className="-mx-4" title="Chấm công" back={{ to: '/lich', label: 'Về lịch' }} />
+        <ScreenHeader className="-mx-4" title="Chấm công" back={{ to: '/them', label: 'Quay lại' }} />
         <p className="caption m-0 text-ink-muted">
           1 ca 9:00–21:00 = 1 công. Ngày quán đóng cửa không tính nghỉ.
         </p>

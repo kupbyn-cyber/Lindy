@@ -86,12 +86,10 @@ export function AttentionPanel(props: { compact?: boolean }) {
 
   return (
     // compact: một dòng nằm trong thẻ đầu màn Lịch (DayHeader, S32)
-    <section className={props.compact ? 'border-t border-line' : ''}>
+    <section className={props.compact ? 'overflow-hidden rounded-[var(--radius-md)] bg-surface-raised' : ''}>
       {props.compact ? (
         <div className="flex items-center gap-2 px-3 py-1">
-          <span className="label flex-1">
-            <span className="overline text-ink-muted">Cần xử lý</span> · {summary}
-          </span>
+          <span className="caption flex-1">Cần xử lý: {summary}</span>
           <Button variant="quiet" onClick={() => setOpen((x) => !x)}>
             {open ? 'Ẩn' : 'Xem'}
           </Button>
@@ -101,7 +99,7 @@ export function AttentionPanel(props: { compact?: boolean }) {
         <div className="flex flex-col gap-3 pb-2">
           {groups.map((g) => (
             <div key={g.key}>
-              <p className={`overline m-0 px-4 pb-1 ${g.tone}`}>{g.title}</p>
+              <p className={`label m-0 px-5 pb-1 ${g.tone}`}>{g.title}</p>
               <AppointmentRows items={g.items} showDate />
             </div>
           ))}

@@ -35,10 +35,10 @@ function NotificationsPage() {
   const unread = items.some((n) => !n.readAt)
 
   return (
-    <section>
+    <section className="flex flex-col gap-3">
       <ScreenHeader
-        className="pb-2"
         title="Thông báo"
+        back={{ to: '/', label: 'Về màn đầu' }}
         actions={
           unread ? (
             <Button
@@ -55,7 +55,7 @@ function NotificationsPage() {
       {list.isError ? <p className="body px-4 text-danger">{errorText(list.error)}</p> : null}
       {list.isLoading ? <p className="body px-4 text-ink-muted">Đang tải…</p> : null}
       {!list.isLoading && items.length === 0 ? (
-        <p className="body px-4 text-ink-muted">Chưa có thông báo.</p>
+        <p className="body m-0 px-5 text-ink-muted">Chưa có thông báo.</p>
       ) : null}
       <div className="lo-group mx-4">
         {items.map((n) => (
@@ -71,7 +71,7 @@ function NotificationsPage() {
             </span>
             <span className="lo-row-side">
               <span className="caption text-ink-muted">{formatDateTimeShort(n.createdAt)}</span>
-              {!n.readAt ? <span className="lo-chip lo-chip-waiting caption">Mới</span> : null}
+              {!n.readAt ? <span className="lo-chip lo-chip-waiting small">Mới</span> : null}
             </span>
           </button>
         ))}
@@ -79,7 +79,7 @@ function NotificationsPage() {
       <p className="caption px-4 pt-4 text-ink-muted">
         Bật nhận thông báo trên máy này ở{' '}
         <Link to="/them/thong-bao" className="lo-link">
-          Thêm → Thông báo
+          Cài đặt thông báo
         </Link>
         .
       </p>

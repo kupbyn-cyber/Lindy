@@ -60,7 +60,7 @@ function Page() {
   }
 
   return (
-    <section className="flex flex-col gap-4 px-4 pt-2">
+    <section className="flex flex-col gap-5 px-4">
       <div className="flex flex-col gap-1">
         <ScreenHeader className="-mx-4" title="Cài đặt lịch" back={{ to: '/them', label: 'Về Thêm' }} />
       </div>
@@ -108,15 +108,15 @@ function Page() {
           Lưu cài đặt
         </Button>
       </form>
-      <section className="flex flex-col gap-2 border-t border-line pt-3">
+      <section className="flex flex-col gap-2 pt-3">
         <h2 className="heading m-0 px-1">Chip dịch vụ</h2>
         <ServiceChipsEditor chips={s.data?.serviceChips} />
       </section>
-      <section className="flex flex-col gap-2 border-t border-line pt-3">
+      <section className="flex flex-col gap-2 pt-3">
         <h2 className="heading m-0 px-1">Mùa cọc Tết</h2>
         <DepositSeasons />
       </section>
-      <section className="flex flex-col gap-2 border-t border-line pt-3 pb-4">
+      <section className="flex flex-col gap-2 pt-3 pb-4">
         <h2 className="heading m-0 px-1">Ngày quán đóng cửa</h2>
         <ClosedDays />
       </section>

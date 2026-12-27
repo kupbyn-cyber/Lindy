@@ -1,7 +1,17 @@
 // Các sheet chọn trên màn tạo/sửa đơn: dịch vụ (danh sách tích chọn có tìm kiếm thông minh, C09), khách, giảm giá.
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { Button, cx, Icon, MoneyInput, Note, SegmentedControl, Sheet, TextField } from '~/components/ui'
+import {
+  Button,
+  cx,
+  Icon,
+  MoneyInput,
+  Note,
+  Section,
+  SegmentedControl,
+  Sheet,
+  TextField,
+} from '~/components/ui'
 import { ApiError, api } from '~/lib/api'
 import { searchCatalog } from '~/lib/catalog-search'
 import { formatVND } from '~/lib/money'
@@ -128,7 +138,7 @@ export function ServiceChecklist(props: {
             aria-expanded={all}
             onClick={() => setAll((v) => !v)}
           >
-            <span className="body-strong">Tất cả dịch vụ</span>
+            <span className="body">Tất cả dịch vụ</span>
             <span className="flex items-center gap-2">
               <span className="body text-ink-muted">{entries.length}</span>
               <Icon name="chevron-right" size={20} className={cx('text-ink-muted', all && 'rotate-90')} />
@@ -270,8 +280,7 @@ export function ServicePicker(props: {
       ) : null}
       {groups.map((g) =>
         g.items.length === 0 ? null : (
-          <div key={g.name} className="-mx-4">
-            <h3 className="heading m-0 px-5 pb-1">{g.name}</h3>
+          <Section key={g.name} title={g.name}>
             {g.items.map((e) => {
               const on = picked.includes(e.key)
               return (
@@ -293,7 +302,7 @@ export function ServicePicker(props: {
                 </button>
               )
             })}
-          </div>
+          </Section>
         ),
       )}
     </Sheet>
@@ -432,7 +441,7 @@ export function CustomerPicker(props: {
           {same.data && same.data.items.length > 0 ? (
             <div className="flex flex-col gap-1">
               <Note tone="warning">SĐT đã có hồ sơ. Chọn khách có sẵn hoặc vẫn lưu khách mới.</Note>
-              <div className="-mx-4">
+              <div className="lo-group empty:hidden">
                 {same.data.items.map((c) => (
                   <button key={c.id} type="button" className="lo-row lo-row-action" onClick={() => pick(c)}>
                     <span className="lo-row-main">
@@ -457,7 +466,7 @@ export function CustomerPicker(props: {
             enterKeyHint="search"
             onChange={(e) => setQ(e.target.value)}
           />
-          <div className="-mx-4">
+          <div className="lo-group empty:hidden">
             {(q.trim().length >= 2 ? (search.data?.items ?? []) : []).map((c) => (
               <button key={c.id} type="button" className="lo-row lo-row-action" onClick={() => pick(c)}>
                 <span className="lo-row-main">

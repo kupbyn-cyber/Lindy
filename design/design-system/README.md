@@ -19,7 +19,7 @@ LINDY OS là app quản lý nội bộ của Lindy Nailash Studio, dùng chủ y
 
 ## Màu
 
-- Nền trang `surface` kèm ánh sáng tĩnh `page-glow`; thẻ, dòng, thanh trên, ô nhập `surface-raised`; nền chìm, nút tắt, chip xám `surface-sunken`.
+- Nền trang `surface` phẳng; thẻ, dòng, ô nhập `surface-raised`; nền chìm, nút tắt, chip xám `surface-sunken`.
 - Chữ chính `ink`, chữ phụ `ink-muted`. Cả hai đọc được trên ba nền surface ở cả hai giao diện.
 - Đường kẻ `line`. Viền ô nhập và nút phụ `line-strong` (đạt 3:1).
 - Nút chính: `accent` + gradient `accent-fill`, chữ `on-accent`. Mục đang chọn màu đặc `accent`; trong bảng trượt, hộp thoại dùng `accent-soft` + `ink`.
@@ -36,30 +36,35 @@ LINDY OS là app quản lý nội bộ của Lindy Nailash Studio, dùng chủ y
 | Còn lại | `neutral` xám | Đã huỷ, Hoàn thành, Quán đóng cửa, Nghỉ có phép |
 
 - Giao diện tự đổi sáng/tối theo cài đặt của iPhone. Mọi màu lấy từ token; không viết màu cứng. Trên `accent` luôn dùng `on-accent`, vì giao diện tối cần chữ tối. In ra giấy luôn dùng màu sáng.
-- Kính chỉ ở thanh dưới (`nav-fill`, 86%, trong `@supports`). Gradient chỉ ở nút chính và `page-glow`, tĩnh.
+- Kính chỉ ở thanh dưới (`nav-fill`, 86%, trong `@supports`). Gradient chỉ ở nút chính giao diện tối; nền phẳng, `page-glow` đã tắt (S80).
 - Ô lịch kiểu lịch iPhone (S31): nền màu nhạt `cal-*-bg`, vạch trái 4px `cal-*-bar`, chữ đậm `cal-*-ink`, chữ phụ `cal-*-sub`. Theo trạng thái: **hồng mận** `cal-booked` = đã chốt; **xanh** `cal-active` = khách đã đến, đang làm; **xám** `cal-done` = xong; **xám mờ, gạch ngang** `cal-cancel` = huỷ, không đến. Chưa cọc, cọc chờ xác nhận, yêu cầu huỷ: vạch trái **cam** `cal-deposit-bar`, chữ trạng thái `cal-deposit-ink`. Màn Danh sách dùng cùng màu vạch ở đầu dòng. Ngoài chip trạng thái, đây là chỗ duy nhất tô mảng màu; màu luôn đi kèm chữ trạng thái. Vạch giờ hiện tại (S34) dùng `cal-now`, chữ giờ trên nhãn `on-cal-now`. Ngoài giờ mở cửa dùng `cal-closed`.
-- Độ tương phản (WCAG 2.x, đo lại 01/11/2026): mọi cặp chữ/nền ≥ 4.5:1, viền ô nhập và vạch màu ≥ 3:1 ở cả hai giao diện (trừ vạch `cal-cancel` cố ý mờ). Thêm màu mới phải đo lại trước khi dùng.
+- Độ tương phản (WCAG 2.x, đo lại 28/12/2026): mọi cặp chữ/nền ≥ 4.5:1, viền ô nhập và vạch màu ≥ 3:1 ở cả hai giao diện (trừ vạch `cal-cancel` cố ý mờ). Thêm màu mới phải đo lại trước khi dùng.
 
 ## Chữ
 
 - Be Vietnam Pro (họ `sans`) cho cả app (S13, 14/10/2026), kể cả `display-money` và `screen-title` (đậm 700): `body`, `body-strong`, `amount`, `label`, `caption`, `overline`, `button-label`, `input-text`, `nav-label`.
 - Cormorant Garamond (họ `brand`) chỉ còn cho `wordmark` (chữ LINDY OS), làm dấu hiệu thương hiệu. Cả hai họ chữ có đủ dấu tiếng Việt và tải từ Google Fonts.
 - Số tiền dùng `font-variant-numeric: lining-nums tabular-nums` để các cột số thẳng hàng; `Money` đã đặt sẵn.
-- Ô nhập luôn dùng `input-text` (16px) để Safari không tự phóng to khi chạm.
-- `overline` là nhãn nhóm trên số liệu như “Doanh thu thuần”, 13px chữ thường (bỏ chữ hoa giãn vì gãy dòng). Chữ nhỏ nhất trên nội dung là 13px; 11px chỉ cho thanh dưới.
-- `heading` 17px cho tiêu đề màn con và số phụ.
+- Thang chữ (S80): `screen-title`, `hero-money` 34 · `display-money` 28 · `title2` 22 · `heading`, `body`, `body-strong`, `amount`, `button-label`, `input-text` 17 · `label`, `caption`, `overline` 15 · `small` 13 · `nav-label` 11. Không đặt cỡ khác.
+- Ô nhập luôn dùng `input-text` (17px, không dưới 16px) để Safari không tự phóng to khi chạm.
+- `overline` 15px chữ thường là nhãn trên một số liệu; tiêu đề một nhóm thì dùng `heading`. `small` 13px chỉ cho chip, ô lịch, ô bảng công, chú thích biểu đồ; 11px chỉ cho thanh dưới.
+- `heading` 17px đậm cho tiêu đề màn con và tiêu đề nhóm.
 
 ## Bố cục trên iPhone
 
 - Lề hai bên `space-4`. Giữa các thẻ `space-3`, giữa các nhóm `space-6`.
-- Trên cùng: `AppBar` với chữ LINDY OS và tên cơ sở. Dưới cùng: `BottomNav` 5 mục (Tổng quan, Đơn hàng, Lịch, Khách, Thêm), biểu tượng kèm chữ, cao `nav-h` cộng vùng an toàn thanh home.
+- Trên cùng: `ScreenHeader`, không có thanh thương hiệu (S80). Màn chính: tiêu đề 34px, tối đa ba nút biểu tượng bên phải. Màn con: dính trên, cao 52px, nút quay lại rồi tiêu đề 17px.
+- Dưới cùng: thanh 5 mục. Thợ: Hôm nay, Đơn hàng, Lịch, Khách, Của tôi. Linh, Nhung: Tổng quan, Đơn hàng, Lịch, Khách, Thêm. Mục đang mở thì biểu tượng tô đặc.
+- Nội dung nằm trong khối trắng `lo-group` (danh sách) hoặc `Card` trên nền `surface`; tiêu đề nhóm đứng ngoài, trên khối. Không dùng đường kẻ để chia nhóm.
+- Dòng phụ `lo-row-meta` xuống tối đa hai dòng rồi mới cắt.
+- `Sheet` có tay nắm; kéo đầu bảng quá 96px hoặc hất nhanh là đóng. Thả tay thì bảng về chỗ cũ, nên đang lưu mà nơi gọi không cho đóng vẫn không kẹt.
 - Không có `Fab` “+ Tạo đơn” (S16, 14/10/2026): mọi đơn tạo từ lịch.
 - Hộp xác nhận và bottom sheet đóng bằng nút X ở góc phải trên (S05); không có nút “Thôi”, “Đóng”.
-- Danh sách dùng `OrderRow` liền nhau, ngăn bằng `line`; không bọc từng dòng trong thẻ riêng.
+- Danh sách là các dòng liền nhau trong một khối, ngăn bằng `line`; không bọc từng dòng trong thẻ riêng.
 - Không có bảng cuộn ngang trên điện thoại; bảng dài chuyển thành danh sách dòng.
 - Màn từ 768px: nội dung, thanh trên, thanh dưới, thanh nút, bottom sheet theo một cột 640px canh giữa (S74).
-- Ô chọn món `lo-pick`: lưới hai cột, cao từ 62px, đang chọn thì nền `accent-soft`, viền `accent`, dấu tích góc phải (S67). Lựa chọn ngắn (thợ, mức tiền, bộ lọc) dùng `lo-toggle`; hàng dài thì `lo-chips` vuốt ngang.
-- Thanh nút màn lên đơn (`lo-actionbar has-note`) có thêm một dòng tóm tắt món; đơn có lỗi thì dòng này ghi lỗi.
+- Món hay dùng là dòng `lo-row` có ô tích tròn `lo-check` và giá bên phải (S81). Lựa chọn ngắn (thợ, mức tiền, bộ lọc) dùng `lo-toggle`, đang chọn thì nền `accent`; hàng dài thì `lo-chips` vuốt ngang.
+- Thanh nút màn lên đơn (`lo-actionbar has-total`): tổng tiền và tóm tắt món bên trái, Lưu và Làm xong bên phải; đơn có lỗi thì dòng tóm tắt ghi lỗi.
 - Luôn chừa `env(safe-area-inset-top)` và `env(safe-area-inset-bottom)` cho tai thỏ và thanh home.
 
 ## Bo góc, viền, bóng

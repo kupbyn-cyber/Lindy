@@ -51,8 +51,8 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="vi">
       <head>
         {/* Viết tay, không để trong head.meta: TanStack lọc trùng theo name nên chỉ giữ một thẻ, mất màu sáng */}
-        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#f2f2f4" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#08080a" media="(prefers-color-scheme: dark)" />
         <HeadContent />
       </head>
       <body>

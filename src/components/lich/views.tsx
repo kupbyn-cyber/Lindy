@@ -31,7 +31,7 @@ export function DateStrip(props: { value: string; today: string; onChange: (d: s
   return (
     <div
       ref={ref}
-      className="flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      className="flex overflow-x-auto px-2.5 [scrollbar-width:none]"
       role="tablist"
       aria-label="Chọn ngày"
     >
@@ -39,6 +39,7 @@ export function DateStrip(props: { value: string; today: string; onChange: (d: s
         const on = d === props.value
         const isToday = d === props.today
         const lunar = toLunar(d)
+        const special = isLunarSpecial(lunar)
         return (
           <button
             key={d}
@@ -48,28 +49,24 @@ export function DateStrip(props: { value: string; today: string; onChange: (d: s
             aria-current={on ? 'date' : undefined}
             aria-label={`${weekdayLong(d)} ${formatIsoDate(d)}, ${lunarLabel(lunar)}`}
             onClick={() => props.onChange(d)}
-            className={cx(
-              'flex min-h-[46px] min-w-[42px] flex-col items-center justify-center rounded-[var(--radius-md)] border-0',
-              on ? 'bg-accent text-on-accent' : 'bg-transparent text-ink',
-            )}
+            className="flex min-h-[72px] w-[calc(100%/7)] flex-none flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-0 text-ink"
           >
-            <span className={cx('caption', !on && 'text-ink-muted')}>{weekdayShort(d)}</span>
-            {/* Màu nhấn trùng màu chữ nên hôm nay dùng dấu đỏ như lịch iPhone */}
+            <span className="small text-ink-muted">{weekdayShort(d)}</span>
+            {/* Ngày đang xem là khối đen duy nhất ở đây; hôm nay (khi đang xem ngày khác) chữ đỏ như lịch iPhone */}
             <span
               className={cx(
-                'body-strong min-w-6 rounded-full px-1 text-center',
-                isToday && !on && 'bg-cal-now text-on-cal-now',
+                'grid h-[34px] w-[34px] place-items-center rounded-full',
+                on
+                  ? 'body-strong bg-accent text-on-accent'
+                  : isToday
+                    ? 'body-strong text-danger'
+                    : 'body-strong',
               )}
             >
               {Number(d.slice(8, 10))}
             </span>
-            {/* Ngày âm: mùng 1 ghi kèm tháng; mùng 1, rằm đỏ đậm (ô đang chọn chỉ đậm, đỏ trên nền nhấn khó đọc) */}
-            <span
-              className={cx(
-                'caption',
-                isLunarSpecial(lunar) ? cx('font-bold!', !on && 'text-danger') : !on && 'text-ink-muted',
-              )}
-            >
+            {/* Ngày âm: mùng 1 ghi kèm tháng; mùng 1, rằm đỏ đậm */}
+            <span className={cx('small', special ? 'font-bold! text-danger' : 'text-ink-muted')}>
               {lunarShort(lunar)}
             </span>
           </button>
@@ -405,7 +402,7 @@ export function DayTimeline(props: {
   return (
     <div
       ref={scroller}
-      className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-y-contain border-t border-line"
+      className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-y-contain border-t border-line bg-surface-raised"
     >
       <div ref={swipeLayer} key={props.date} className="lo-day-enter relative" style={{ height: total }}>
         {/* Ngoài giờ mở cửa tô nền khác */}
@@ -417,8 +414,8 @@ export function DayTimeline(props: {
             className="absolute right-0 border-t border-line"
             style={{ left: GUTTER, top: h * pxPerHour }}
           >
-            {/* Kẻ giờ bắt đầu từ cột nội dung; nhãn không có nền để lộ ánh sáng nền */}
-            <span className="caption absolute -top-2 text-ink-muted" style={{ left: 4 - GUTTER }}>
+            {/* Kẻ giờ bắt đầu từ cột nội dung; nhãn nằm ở lề trái */}
+            <span className="small absolute -top-2 text-ink-muted" style={{ left: 4 - GUTTER }}>
               {hh}:00
             </span>
           </div>
@@ -462,14 +459,14 @@ export function DayTimeline(props: {
                 {/* Ô cao: mỗi phần một dòng; ô thấp: một dòng, cắt bớt từ phải */}
                 {p.height >= 58 ? (
                   <>
-                    <span className="caption block truncate font-semibold">
+                    <span className="label block truncate font-semibold">
                       {parts.slice(0, p.guestCount > 1 ? 2 : 1).join(' · ')}
                     </span>
                     {parts.slice(p.guestCount > 1 ? 2 : 1).map((s) => (
                       <span
                         key={s}
                         className={cx(
-                          'caption',
+                          'small',
                           // Ô đủ cao: dịch vụ được hai dòng (line-clamp cần bỏ "block"), còn lại một dòng cắt bớt
                           s === p.serviceSummary && p.height >= 90
                             ? 'line-clamp-2 [overflow-wrap:anywhere]'
@@ -481,12 +478,12 @@ export function DayTimeline(props: {
                       </span>
                     ))}
                     {p.customerCancelReported ? (
-                      <span className="caption block truncate text-cal-deposit-ink">Yêu cầu huỷ</span>
+                      <span className="small block truncate text-cal-deposit-ink">Yêu cầu huỷ</span>
                     ) : dep ? (
                       // Đã cọc là trạng thái tốt: chữ thường; chưa cọc, cọc chờ: chữ cam như vạch
                       <span
                         className={cx(
-                          'caption block truncate',
+                          'small block truncate',
                           p.depositState === 'held' ? tone.sub : 'text-cal-deposit-ink',
                         )}
                       >
@@ -495,7 +492,7 @@ export function DayTimeline(props: {
                     ) : null}
                   </>
                 ) : (
-                  <span className="caption block truncate">
+                  <span className="small block truncate">
                     <span className="font-semibold">
                       {parts.slice(0, p.guestCount > 1 ? 2 : 1).join(' · ')}
                     </span>
@@ -520,7 +517,7 @@ export function DayTimeline(props: {
               className="absolute right-0 border-t-2 border-cal-now"
               style={{ left: GUTTER - 2, top: -1 }}
             />
-            <span className="caption absolute left-0.5 -translate-y-1/2 rounded-full bg-cal-now px-1 font-semibold text-on-cal-now">
+            <span className="small absolute left-0.5 -translate-y-1/2 rounded-full bg-cal-now px-1 font-semibold text-on-cal-now">
               {now}
             </span>
           </div>
@@ -554,7 +551,7 @@ export function WeekList(props: {
   const days = Array.from({ length: 7 }, (_, i) => addDays(props.weekStart, i))
   const thisWeek = days.includes(props.today)
   return (
-    <div ref={ref} key={props.weekStart} className="lo-day-enter flex flex-col gap-1">
+    <div ref={ref} key={props.weekStart} className="lo-day-enter flex flex-col gap-3">
       {days.map((d) => {
         const list = props.items.filter((it) => it.date === d)
         const isToday = d === props.today
@@ -662,7 +659,7 @@ function WeekRow(props: { it: ListItem }) {
 
 export function AppointmentRows(props: { items: ListItem[]; showDate?: boolean; empty?: string }) {
   if (props.items.length === 0) {
-    return <p className="body px-4 py-3 text-ink-muted">{props.empty ?? 'Không có lịch.'}</p>
+    return <p className="body m-0 px-5 py-2 text-ink-muted">{props.empty ?? 'Không có lịch.'}</p>
   }
   return (
     <div className="lo-group mx-4">
@@ -677,13 +674,12 @@ export function AppointmentRows(props: { items: ListItem[]; showDate?: boolean; 
             )}
           />
           <span className="lo-row-main flex-1">
-            <span className="lo-row-title body-strong">
+            <span className="lo-row-title body">
               {it.guestCount > 1 ? `${it.guestCount} khách · ` : ''}
               {it.name}
             </span>
             <span className="lo-row-meta caption">
               {[
-                it.phone,
                 props.showDate
                   ? `${weekdayShort(it.date)} ${formatIsoDate(it.date)} ${it.startTime}–${it.endTime}`
                   : `${it.startTime}–${it.endTime}`,
@@ -692,6 +688,7 @@ export function AppointmentRows(props: { items: ListItem[]; showDate?: boolean; 
               ]
                 .filter(Boolean)
                 .join(' · ') || ' '}
+              {it.phone ? <span className="block">{it.phone}</span> : null}
             </span>
           </span>
           <span className="lo-row-side">

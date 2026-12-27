@@ -85,7 +85,7 @@ export function ClosedDays() {
         Ngày quán đóng cửa (Tết, sửa chữa…) không tính là ngày nghỉ của nhân viên, trả lương như đi làm.
       </p>
       {list.length === 0 ? <p className="body m-0 text-ink-muted">Chưa có ngày đóng cửa.</p> : null}
-      <div className="flex flex-col">
+      <div className="lo-group">
         {list.map((g) => (
           <div key={g.ids[0]} className="lo-line flex items-center gap-2">
             <span className="flex min-w-0 flex-1 flex-col">

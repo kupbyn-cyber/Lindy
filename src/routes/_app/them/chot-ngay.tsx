@@ -52,7 +52,7 @@ function Page() {
   const d = q.data
 
   return (
-    <section className="flex flex-col gap-3 pt-1">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 px-4">
         <ScreenHeader className="-mx-4" title="Chốt quỹ tiền mặt" back={{ to: '/them', label: 'Về Thêm' }} />
       </div>

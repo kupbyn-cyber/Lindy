@@ -1,13 +1,13 @@
 // UI15 — Màn lịch chính (module §7.1): Ngày / Tuần / Danh sách, lọc trạng thái, tìm tên hoặc SĐT, Cần xử lý.
 // Đợt 6B: vuốt ngang đổi ngày/tuần, trục giờ phóng to bằng hai ngón (S10); nút "+" tạo lịch giữ nguyên (S11).
 // S32: đầu màn Ngày là thẻ ngày · số lịch, người nghỉ, Cần xử lý (DayHeader); bỏ dòng hướng dẫn thao tác.
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Clock, Search as SearchIcon, X } from 'lucide-react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { ListFilter, Search as SearchIcon, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppointmentForm } from '~/components/lich/AppointmentForm'
 import { DayHeader } from '~/components/lich/DayHeader'
 import { AppointmentRows, DateStrip, DayTimeline, GroupedList, WeekList } from '~/components/lich/views'
-import { Button, Icon, IconButton, ScreenHeader, SegmentedControl } from '~/components/ui'
+import { Button, Icon, IconButton, Note, ScreenHeader, SegmentedControl } from '~/components/ui'
 import { errorText } from '~/lib/api'
 import { FILTERS, type Filter, useAppointments, useBookingSettings } from '~/lib/appointments'
 import { useCan } from '~/lib/me'
@@ -60,22 +60,36 @@ function SchedulePage() {
   const showResults = searchOpen && !!qDebounced
 
   return (
-    <section className={`flex flex-col gap-2 ${view === 'ngay' && !showResults ? 'lo-day-screen' : ''}`}>
+    <section className={`flex flex-col gap-3 ${view === 'ngay' && !showResults ? 'lo-day-screen' : ''}`}>
       <ScreenHeader
-        title="Lịch hẹn"
+        title="Lịch"
         actions={
           <>
-            {can('attendance.own') || can('attendance.approve') ? (
-              <Link to="/lich/cham-cong" className="lo-icon-btn" aria-label="Chấm công">
-                <Clock size={22} strokeWidth={1.7} />
-              </Link>
-            ) : null}
             <IconButton
               label={searchOpen ? 'Đóng tìm kiếm' : 'Tìm theo tên hoặc SĐT'}
               onClick={() => setSearchOpen((x) => !x)}
             >
-              {searchOpen ? <X size={22} strokeWidth={1.7} /> : <SearchIcon size={22} strokeWidth={1.7} />}
+              {searchOpen ? <X size={24} strokeWidth={1.7} /> : <SearchIcon size={24} strokeWidth={1.7} />}
             </IconButton>
+            {/* Lọc trạng thái: ô chọn của máy nằm dưới biểu tượng */}
+            <span className="lo-icon-btn relative overflow-hidden">
+              <ListFilter size={24} strokeWidth={1.7} aria-hidden="true" />
+              {filter !== 'active' ? <span className="lo-dot" aria-hidden="true" /> : null}
+              <select
+                className="lo-date-cover"
+                aria-label="Lọc trạng thái"
+                value={filter}
+                onChange={(e) =>
+                  go({ loc: e.target.value === 'active' ? undefined : (e.target.value as Filter) })
+                }
+              >
+                {FILTERS.map((f) => (
+                  <option key={f.value} value={f.value}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </span>
             {canCreate ? (
               <IconButton
                 label="Tạo lịch"
@@ -111,9 +125,8 @@ function SchedulePage() {
         </>
       ) : (
         <>
-          <div className="flex items-center gap-2 px-4">
+          <div className="flex flex-col gap-2 px-4">
             <SegmentedControl
-              className="flex-1"
               ariaLabel="Cách xem"
               options={[
                 { value: 'ngay', label: 'Ngày' },
@@ -123,20 +136,14 @@ function SchedulePage() {
               value={view}
               onChange={(v) => go({ view: v === 'ngay' ? undefined : (v as View) })}
             />
-            <select
-              className="lo-input w-auto! min-w-0"
-              aria-label="Lọc trạng thái"
-              value={filter}
-              onChange={(e) =>
-                go({ loc: e.target.value === 'active' ? undefined : (e.target.value as Filter) })
-              }
-            >
-              {FILTERS.map((f) => (
-                <option key={f.value} value={f.value}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
+            {filter !== 'active' ? (
+              <Note>
+                Chỉ xem lịch {FILTERS.find((f) => f.value === filter)?.label.toLowerCase()}.{' '}
+                <button type="button" className="lo-link" onClick={() => go({ loc: undefined })}>
+                  Bỏ lọc
+                </button>
+              </Note>
+            ) : null}
           </div>
 
           {view === 'ngay' ? (

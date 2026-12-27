@@ -59,14 +59,15 @@ export function Payslip(props: { month: string; userId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="body-strong">
-          {l.name} · tháng {formatYearMonth(d.month)}
+    <div className="flex flex-col gap-5">
+      <div className="flex items-end justify-between gap-2 px-1">
+        <span className="flex min-w-0 flex-col">
+          <span className="caption text-ink-muted">
+            {l.name}, {d.locked ? 'lương' : 'tạm tính'} tháng {formatYearMonth(d.month)}
+          </span>
+          <span className="lo-money hero-money">{formatVND(l.grossPay)}</span>
         </span>
-        <Button variant="quiet" onClick={() => window.print()}>
-          In / PDF
-        </Button>
+        <Button onClick={() => window.print()}>In</Button>
       </div>
       <section className="lo-card flex flex-col gap-1">
         <span className="caption text-ink-muted">
@@ -178,8 +179,8 @@ function OrdersByDay(props: { orders: Slip['orders'] }) {
     return <p className="body m-0 text-ink-muted">Chưa có đơn đã xác nhận trong tháng.</p>
   const today = toLocalDate(new Date())
   return (
-    <div className="flex flex-col gap-4">
-      <p className="caption m-0 text-ink-muted">
+    <div className="flex flex-col gap-5">
+      <p className="caption m-0 px-1 text-ink-muted">
         Số tiền là phần doanh thu trong từng đơn, chưa nhân % hoa hồng.
       </p>
       {days.map((d, k) => {

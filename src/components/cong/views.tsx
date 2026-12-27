@@ -103,11 +103,11 @@ export function MyMonthView(props: { month: string; onMonth: (m: string) => void
       ) : null}
       <section className="flex flex-col">
         <h2 className="heading m-0 px-1">Từng ngày</h2>
-        <div className="flex flex-col">
+        <div className="lo-group">
           {days.map((x) => (
             <DayRow key={x.date} d={x} today={d.today} lockedUntil={d.lockedUntil} />
           ))}
-          {days.length === 0 ? <p className="body m-0 text-ink-muted">Chưa có ngày nào.</p> : null}
+          {days.length === 0 ? <p className="body m-0 p-4 text-ink-muted">Chưa có ngày nào.</p> : null}
         </div>
       </section>
       <LeaveSheet
@@ -245,7 +245,7 @@ export function DayBoardView(props: { date?: string; onDate: (d: string) => void
           <button
             key={p.userId}
             type="button"
-            className="lo-row lo-row-action w-full border-0 bg-transparent text-left"
+            className="lo-row lo-row-action"
             disabled={p.status === 'closed' || d.locked}
             onClick={() => setOpen(p)}
           >
@@ -435,7 +435,7 @@ export function MonthSheetView(props: {
             </span>
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEK.map((w) => (
-                <span key={w} className="caption text-ink-muted">
+                <span key={w} className="small text-ink-muted">
                   {w}
                 </span>
               ))}
@@ -451,7 +451,7 @@ export function MonthSheetView(props: {
                   disabled={!props.onPickDate || x.date > d.today || x.status === 'out'}
                   onClick={() => props.onPickDate?.(x.date)}
                   className={cx(
-                    'caption flex flex-col items-center rounded border-0 py-0.5',
+                    'small flex flex-col items-center rounded border-0 py-0.5',
                     CELL[DAY_TONE[x.status]],
                     x.date === d.today && 'ring-1 ring-ink',
                   )}

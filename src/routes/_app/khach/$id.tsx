@@ -162,10 +162,10 @@ function CustomerPage() {
       ) : null}
 
       {c.changes.length > 0 ? (
-        <section>
+        <section className="lo-group mx-4">
           <button
             type="button"
-            className="lo-row lo-row-action border-y border-line"
+            className="lo-row lo-row-action"
             aria-expanded={showChanges}
             onClick={() => setShowChanges((x) => !x)}
           >

@@ -1,6 +1,6 @@
 # Kế hoạch: Làm lại giao diện mobile Lindy OS (gói C)
 
-- Trạng thái: Đang triển khai
+- Trạng thái: Hoàn thành (28/12/2026)
 - Brief: ./brief.md
 - Dự án: `kupbyn-cyber/lindy`
 - Nhánh git: vibe/hom-nay-cua-tho
@@ -77,22 +77,22 @@
 - Các bước: nhóm theo ngày mới nhất trước, tổng ngày; hai ngày gần nhất mở sẵn (3 dòng rồi "N đơn nữa"), ngày cũ thu gọn; dòng dời tháng, hoàn tiền giữ nhãn; bản in bung hết. Ghi S75–S80.
 - Xong khi: tổng các ngày = cơ sở hoa hồng; build, lint, test pass; gộp `main`, đẩy, `/api/health` ready.
 
-### ☐ Gói 6 — Token, thành phần, khung app
+### ☑ Gói 6 — Token, thành phần, khung app
 - File: sửa `design/design-system/tokens.json`, `scripts/gen-tokens.ts` (nếu cần), `src/styles/*`, `src/components/ui/index.tsx`, `src/routes/_app.tsx`
 - Các bước: thang chữ 34/28/22/17/15/13; bỏ AppBar, chuông vào `ScreenHeader` của màn chính; tiêu đề màn chính, màn con mỗi loại một vị trí; thẻ không viền bo 18px; nhóm danh sách `lo-group`; nút phụ nền xám; phân đoạn nền xám, mục chọn trắng, vùng chạm 44px; tab đang chọn tô đậm biểu tượng.
 - Xong khi: quét 35 loại màn ở 360, 390px không tràn ngang; tương phản ≥ 4.5:1 sáng và tối.
 
-### ☐ Gói 7 — Năm màn theo bản vẽ
+### ☑ Gói 7 — Năm màn theo bản vẽ
 - File: sửa `src/routes/_app/{index,them/index,don-hang/index,lich/index,them/luong}.tsx`, `src/components/{home,lich,luong,don-hang}/*`
 - Các bước: theo 6 bản vẽ Apple-*. Giữ bộ lọc trạng thái ở Lịch và ở Đơn hàng (Lịch chưa từng có lọc theo người). Thợ: tab Của tôi có số liệu từng mục; Linh, Nhung: tab Thêm có nhóm Của tôi trên cùng.
 - Xong khi: đặt cạnh bản vẽ khớp bố cục; mọi lối vào cũ còn đủ.
 
-### ☐ Gói 8 — Rà các màn còn lại
+### ☑ Gói 8 — Rà các màn còn lại
 - File: các màn trong `src/routes/_app/**`, `src/components/**`, `src/routes/{dang-nhap,doi-mat-khau}.tsx`
 - Các bước: chụp từng màn, sửa chỗ lệch; bảng trượt kéo xuống để đóng (tay nắm và đầu bảng, không cướp cuộn của nội dung).
 - Xong khi: 35 loại màn × vai × 360/390 × sáng/tối không tràn, không chữ nội dung dưới 13px.
 
-### ☐ Gói 9 — Chuẩn giao diện, đo lại, đẩy lần 2
+### ☑ Gói 9 — Chuẩn giao diện, đo lại, đẩy lần 2
 - File: sửa `design/design-system/README.md`, tạo `DESIGN.md`, sửa `docs/DECISIONS.md`
 - Xong khi: chữ 13px dưới 25% số ký tự; tiêu đề hai mức; lint, typecheck, test, build pass; đẩy `main`, health ready.
 
@@ -126,3 +126,7 @@
 
 ## Nhật ký triển khai
 - 28/12/2026: anh duyệt cả bốn điểm trong chat, yêu cầu làm liên tục tới khi lên web thật rồi thêm "làm luôn cả đi" (gồm đợt 2). Các điểm duyệt giữa chừng coi như đã duyệt.
+- 28/12/2026, đợt 1 (gói 1–5) đã lên web: commit a1c1315, migration 0039. Không vào được Vibe Host nên **chưa sao lưu DB trước migration**; migration chỉ thêm cột, hàm, và đã thử nâng cấp từ 0038 đạt.
+- 28/12/2026, đợt 2 (gói 6–9): quét 201 lượt màn (35 loại màn, ba vai, 390 và 360px, sáng và tối) không tràn ngang, không chữ dưới 4.5:1, không ô nhập dưới 16px. Chữ 13px trở xuống còn 3% số ký tự (không kể thanh dưới). Tiêu đề chỉ còn hai kiểu vị trí. Lên một đơn có thu tiền vẫn 5 chạm.
+- Lệch bản vẽ: giữ biểu đồ 30 ngày; Làm thêm hiện sẵn; Hay dùng 8 món; thanh lên đơn có cả nút Lưu.
+- Chưa thử trên iPhone thật (Safari, chế độ ghim màn hình chính).

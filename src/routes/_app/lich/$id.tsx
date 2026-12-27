@@ -279,7 +279,7 @@ function DetailPage() {
         title={d.name}
         back={{ to: '/lich', search: { d: d.date }, label: `Về lịch ${formatIsoDate(d.date)}` }}
       />
-      <div className="px-4">
+      <div className="px-4 [&:has(>:empty)]:hidden">
         <div className="flex flex-wrap gap-1">
           {/* Lịch nào cũng đã chốt (S02): chỉ hiện trạng thái khác */}
           {d.status !== 'confirmed' ? (

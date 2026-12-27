@@ -35,7 +35,7 @@ function deviceName(ua: string | null) {
 
 function IphoneGuide() {
   return (
-    <ol className="body m-0 flex flex-col gap-2 pl-5">
+    <ol className="body m-0 flex list-decimal flex-col gap-2 pl-7">
       <li>Mở app bằng Safari trên iPhone (iOS 16.4 trở lên).</li>
       <li>
         Bấm nút <strong>Chia sẻ</strong> (ô vuông có mũi tên) → <strong>Thêm vào MH chính</strong> →{' '}
@@ -44,7 +44,8 @@ function IphoneGuide() {
       <li>Mở app LINDY OS từ biểu tượng chữ L trên màn hình chính.</li>
       <li>Đăng nhập lại trong app đã ghim (app ghim có phiên đăng nhập riêng với Safari).</li>
       <li>
-        Vào <strong>Thêm → Thông báo</strong>, bấm <strong>Bật thông báo trên máy này</strong>, rồi chọn{' '}
+        Vào mục cuối của thanh dưới (<strong>Của tôi</strong> hoặc <strong>Thêm</strong>) →{' '}
+        <strong>Thông báo</strong>, bấm <strong>Bật thông báo trên máy này</strong>, rồi chọn{' '}
         <strong>Cho phép</strong>.
       </li>
       <li>
@@ -116,11 +117,11 @@ function NotificationSettings() {
   }
 
   return (
-    <section className="flex flex-col gap-6 px-4 pt-2">
+    <section className="flex flex-col gap-5 px-4">
       <ScreenHeader className="-mx-4" title="Thông báo" back={{ to: '/them', label: 'Về Thêm' }} />
 
       <div className="flex flex-col gap-3">
-        <p className="overline m-0 text-ink-muted">Máy này</p>
+        <h2 className="heading m-0 px-1">Máy này</h2>
         {support.ok ? (
           thisDevice ? (
             <Note>Máy này đang nhận thông báo đẩy.</Note>
@@ -166,13 +167,13 @@ function NotificationSettings() {
 
       {support.ok && !isIos() ? null : (
         <div className="flex flex-col gap-3">
-          <p className="overline m-0 text-ink-muted">Bật trên iPhone</p>
+          <h2 className="heading m-0 px-1">Bật trên iPhone</h2>
           <IphoneGuide />
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-        <p className="overline m-0 text-ink-muted">Nhóm thông báo nhận</p>
+        <h2 className="heading m-0 px-1">Nhóm thông báo nhận</h2>
         <div className="lo-group">
           {prefs.data?.items.map((p) => (
             <label key={p.type} className="lo-row lo-row-action">
@@ -189,7 +190,7 @@ function NotificationSettings() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="overline m-0 text-ink-muted">Các máy đang nhận</p>
+        <h2 className="heading m-0 px-1">Các máy đang nhận</h2>
         {devices.data?.items.length === 0 ? (
           <p className="body m-0 text-ink-muted">Chưa có máy nào.</p>
         ) : null}

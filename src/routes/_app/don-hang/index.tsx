@@ -70,39 +70,44 @@ function OrdersPage() {
       <ScreenHeader
         title="Đơn hàng"
         actions={
-          <IconButton
-            label={searchOpen ? 'Đóng tìm kiếm' : 'Tìm tên, SĐT, mã đơn'}
-            onClick={() => {
-              setSearchOpen((x) => !x)
-              setQ('')
-            }}
-          >
-            <Icon name={searchOpen ? 'x' : 'search'} size={22} />
-          </IconButton>
+          <>
+            <IconButton
+              label={searchOpen ? 'Đóng tìm kiếm' : 'Tìm tên, SĐT, mã đơn'}
+              onClick={() => {
+                setSearchOpen((x) => !x)
+                setQ('')
+              }}
+            >
+              <Icon name={searchOpen ? 'x' : 'search'} size={24} />
+            </IconButton>
+            {/* Lịch chọn ngày của máy nằm dưới biểu tượng: chạm là mở, không cần ô nhập riêng */}
+            <span className="lo-icon-btn relative overflow-hidden">
+              <Icon name="calendar" size={24} />
+              <input
+                type="date"
+                aria-label="Chọn ngày"
+                className="lo-date-cover"
+                max={today}
+                value={date}
+                onChange={(e) =>
+                  e.target.value && go({ d: e.target.value === today ? undefined : e.target.value })
+                }
+              />
+            </span>
+          </>
         }
       />
-      <div className="flex flex-col gap-2 px-4">
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <SegmentedControl
-            ariaLabel="Ngày"
-            options={[
-              { value: 'today', label: 'Hôm nay' },
-              { value: 'yesterday', label: 'Hôm qua' },
-            ]}
-            value={dayChoice}
-            onChange={(v) => go({ d: v === 'today' ? undefined : addDays(today, -1) })}
-          />
-          <input
-            type="date"
-            aria-label="Chọn ngày"
-            className="lo-input input-text w-[150px]"
-            max={today}
-            value={date}
-            onChange={(e) =>
-              e.target.value && go({ d: e.target.value === today ? undefined : e.target.value })
-            }
-          />
-        </div>
+      <div className="flex flex-col gap-3 px-4">
+        <SegmentedControl
+          ariaLabel="Ngày"
+          options={[
+            { value: 'today', label: 'Hôm nay' },
+            { value: 'yesterday', label: 'Hôm qua' },
+            ...(dayChoice === 'other' ? [{ value: 'other', label: formatIsoDate(date).slice(0, 5) }] : []),
+          ]}
+          value={dayChoice}
+          onChange={(v) => v !== 'other' && go({ d: v === 'today' ? undefined : addDays(today, -1) })}
+        />
         {searchOpen ? (
           <input
             className="lo-input input-text"
@@ -152,35 +157,13 @@ function OrdersPage() {
         </div>
       ) : null}
 
-      {s && !allDates ? (
-        <div className="mx-4 lo-card flex flex-col gap-1">
-          <span className="overline text-ink-muted">
-            {date === today ? 'Hôm nay' : formatIsoDate(date)} · {s.orderCount} đơn đã xác nhận
-            {s.awaitingCount ? ` · ${s.awaitingCount} chờ xác nhận` : ''}
-          </span>
-          {s.netAmount != null ? (
-            <>
-              <Row label="Doanh thu thuần" value={s.netAmount} strong />
-              <Row label="Tiền đã thu" value={s.paidAmount ?? 0} />
-              <Row label="Còn khách nợ" value={s.dueAmount ?? 0} />
-              {s.discountAmount ? <Row label="Giảm giá" value={s.discountAmount} /> : null}
-            </>
-          ) : null}
-          {s.byStaff.length > 0 ? (
-            <div className="flex flex-col gap-0.5 border-t border-line pt-1">
-              {s.byStaff.map((b) => (
-                <Row
-                  key={b.userId}
-                  label={list.data?.revenueAll ? b.name : 'Doanh thu của bạn'}
-                  value={b.amount}
-                />
-              ))}
-            </div>
-          ) : null}
+      {s && !allDates ? <DaySummary s={s} all={!!list.data?.revenueAll} /> : null}
+
+      {list.isError ? (
+        <div className="px-4">
+          <Note tone="danger">{errorText(list.error)}</Note>
         </div>
       ) : null}
-
-      {list.isError ? <Note tone="danger">{errorText(list.error)}</Note> : null}
       <div className="lo-group mx-4">
         {list.isLoading ? <p className="body m-0 px-4 py-2 text-ink-muted">Đang tải…</p> : null}
         {list.data && list.data.items.length === 0 ? (
@@ -194,36 +177,71 @@ function OrdersPage() {
   )
 }
 
-function Row(props: { label: string; value: number; strong?: boolean }) {
+type Summary = NonNullable<NonNullable<ReturnType<typeof useOrders>['data']>['summary']>
+
+/** Số của ngày đang xem: thợ một số là phần của mình; Linh, Nhung doanh thu, đã thu, còn nợ, từng thợ. */
+function DaySummary(props: { s: Summary; all: boolean }) {
+  const { s } = props
+  const own = props.all ? null : (s.byStaff[0]?.amount ?? 0)
   return (
-    <div className="flex items-baseline justify-between gap-2">
-      <span className={props.strong ? 'body-strong' : 'body text-ink-muted'}>{props.label}</span>
-      <Money value={props.value} className={props.strong ? 'body-strong' : undefined} />
+    <div className="flex flex-col gap-3 px-4">
+      <div className="flex flex-col px-1">
+        <span className="caption text-ink-muted">
+          {props.all ? 'Doanh thu' : 'Phần của bạn'}, {s.orderCount} đơn
+          {s.awaitingCount ? `, ${s.awaitingCount} chờ xác nhận` : ''}
+        </span>
+        <Money value={own ?? s.netAmount ?? 0} size="xl" />
+      </div>
+      {s.netAmount != null ? (
+        <div className="lo-card flex flex-col gap-1">
+          <Row label="Đã thu" value={s.paidAmount ?? 0} />
+          <Row label="Còn khách nợ" value={s.dueAmount ?? 0} />
+          {s.discountAmount ? <Row label="Giảm giá" value={s.discountAmount} /> : null}
+          {props.all && s.byStaff.length ? (
+            <div className="mt-1 flex flex-col gap-1 border-t border-line pt-2">
+              {s.byStaff.map((b) => (
+                <Row key={b.userId} label={b.name} value={b.amount} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }
 
-/** Một dòng đơn (design OrderRow): mã, khách, giờ, thợ bên trái; tiền, trạng thái bên phải. */
+function Row(props: { label: string; value: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="body text-ink-muted">{props.label}</span>
+      <Money value={props.value} />
+    </div>
+  )
+}
+
+/** Một dòng đơn (S80): tên khách trước, mã đơn và giờ ở dòng phụ. Đã thu đủ là chuyện bình thường nên không gắn nhãn. */
 export function OrderRow(props: { o: OrderListItem; showDate?: boolean }) {
   const o = props.o
   const chip =
-    o.status === 'confirmed' ? (
-      <StatusChip tone={PAYMENT_TONE[o.paymentStatus]}>{PAYMENT_LABEL[o.paymentStatus]}</StatusChip>
-    ) : (
+    o.status !== 'confirmed' ? (
       <StatusChip tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</StatusChip>
-    )
+    ) : o.paymentStatus !== 'paid' ? (
+      <StatusChip tone={PAYMENT_TONE[o.paymentStatus]}>{PAYMENT_LABEL[o.paymentStatus]}</StatusChip>
+    ) : null
   return (
     <Link to="/don-hang/$id" params={{ id: o.id }} className="lo-row lo-row-action">
       <span className="lo-row-main">
-        <span className="body lo-row-title">
-          <span className="label text-ink-muted">{o.codeLabel}</span> {o.customerName ?? 'Khách lẻ'}
-        </span>
+        <span className="body lo-row-title">{o.customerName ?? 'Khách lẻ'}</span>
         <span className="lo-row-meta caption">
-          {props.showDate ? `${formatIsoDate(o.serviceDate).slice(0, 5)} ` : ''}
-          {o.createdTime}
-          {o.staffNames.length ? ` · ${o.staffNames.join(', ')}` : ''}
-          {o.needsApproval ? ' · giảm chờ duyệt' : ''}
-          {o.needsOwnerReview ? ' · cần xem lại' : ''}
+          {[
+            `${props.showDate ? `${formatIsoDate(o.serviceDate).slice(0, 5)} ` : ''}${o.createdTime}`,
+            o.staffNames.join(', '),
+            o.codeLabel,
+            o.needsApproval ? 'giảm chờ duyệt' : '',
+            o.needsOwnerReview ? 'cần xem lại' : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </span>
       <span className="lo-row-side">

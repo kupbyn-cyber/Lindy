@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { type CSSProperties, type ReactNode, useState } from 'react'
+import { Bell } from '~/components/Bell'
 import { AttendanceCard, useCheckOutDue, useNeedsCheckIn } from '~/components/cong/AttendanceCard'
 import { AttentionPanel, attentionGroups, useAttention } from '~/components/lich/AttentionPanel'
 import { DueToday } from '~/components/lich/DueToday'
@@ -15,7 +16,7 @@ import { AppointmentRows } from '~/components/lich/views'
 import { cx, Icon, Money, ScreenHeader, SegmentedControl } from '~/components/ui'
 import { api } from '~/lib/api'
 import { CASH_CLOSE_ENABLED } from '~/lib/features'
-import { useCan, useMe } from '~/lib/me'
+import { useCan } from '~/lib/me'
 import { formatVND } from '~/lib/money'
 import { formatIsoDate, formatYearMonth, weekdayLong } from '~/lib/time'
 import type { HomeBlock, HomeFigures, homeSummary, overview } from '~/server/reports/service'
@@ -29,7 +30,6 @@ type Data = Awaited<ReturnType<typeof overview>>
 type Summary = Awaited<ReturnType<typeof homeSummary>>
 
 function Overview() {
-  const me = useMe()
   const can = useCan()
   // S66: số tiền đầu trang tải riêng, nhẹ, hiện trước; không phải chờ lương, lãi, biểu đồ
   const s = useQuery({
@@ -59,10 +59,12 @@ function Overview() {
     return (
       <section className="flex flex-col gap-5 px-4">
         <div>
-          <ScreenHeader className="-mx-4" title="Hôm nay" />
-          <p className="body m-0 text-ink-muted">
-            {today ? `${weekdayLong(today)} ${formatIsoDate(today).slice(0, 5)}` : ' '}
-          </p>
+          <ScreenHeader
+            className="-mx-4"
+            title="Hôm nay"
+            sub={today ? `${weekdayLong(today)} ${formatIsoDate(today).slice(0, 5)}` : ' '}
+            actions={<Bell />}
+          />
         </div>
         {needsCheckIn ? <AttendanceCard /> : null}
         <DueToday />
@@ -75,12 +77,14 @@ function Overview() {
     )
 
   return (
-    <section className="flex flex-col gap-3 px-4">
+    <section className="flex flex-col gap-5 px-4">
       <div>
-        <ScreenHeader className="-mx-4" title="Tổng quan" />
-        <p className="body m-0 text-ink-muted">
-          {today ? `${weekdayLong(today)} ${formatIsoDate(today)} · ` : ''}Chào {me.displayName}.
-        </p>
+        <ScreenHeader
+          className="-mx-4"
+          title="Tổng quan"
+          sub={today ? `${weekdayLong(today)} ${formatIsoDate(today).slice(0, 5)}` : ' '}
+          actions={<Bell />}
+        />
       </div>
 
       <SegmentedControl
@@ -412,9 +416,7 @@ function RevenueChart(props: { series: HomeBlock['series']; mine: boolean }) {
   return (
     <section className="lo-card flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="heading m-0 px-1">
-          {props.mine ? 'Doanh thu của bạn 30 ngày' : 'Doanh thu 30 ngày'}
-        </h2>
+        <h2 className="heading m-0">{props.mine ? 'Doanh thu của bạn 30 ngày' : 'Doanh thu 30 ngày'}</h2>
         <span className="caption text-ink-muted">Tổng {formatVND(total)}</span>
       </div>
       <p className="body m-0" aria-live="polite">
@@ -430,7 +432,7 @@ function RevenueChart(props: { series: HomeBlock['series']; mine: boolean }) {
       <div className="relative h-[112px] border-b border-line-strong">
         {/* Đường mốc cao nhất, mờ */}
         <div className="absolute inset-x-0 top-0 border-t border-dashed border-line" />
-        <span className="caption absolute top-0 right-0 -translate-y-full text-ink-muted">
+        <span className="small absolute top-0 right-0 -translate-y-full text-ink-muted">
           {formatVND(max)}
         </span>
         {/* Cột nhỏ ~10px: vuốt ngang trên biểu đồ để chọn ngày, chạm từng cột khó trúng */}
@@ -474,7 +476,7 @@ function RevenueChart(props: { series: HomeBlock['series']; mine: boolean }) {
         ) : (
           <span className="caption text-ink-muted">Chưa có doanh thu</span>
         )}
-        <span className="caption text-ink-muted">Hôm nay</span>
+        <span className="small text-ink-muted">Hôm nay</span>
       </div>
     </section>
   )
@@ -589,10 +591,10 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: b
     const groups = ad ? attentionGroups(ad) : []
     const rows = [
       ...groups.map((g) => (
-        <div key={g.key} className="border-b border-line last:border-b-0">
+        <div key={g.key}>
           <button
             type="button"
-            className="lo-row lo-row-action border-b-0!"
+            className="lo-row lo-row-action"
             aria-expanded={group === g.key}
             onClick={() => setGroup((x) => (x === g.key ? null : g.key))}
           >
@@ -619,9 +621,7 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: b
     const shown = open ? rows : rows.slice(0, ATTENTION_ROWS)
     return (
       <section className="lo-card flex flex-col p-0!">
-        <h2 className="heading m-0 px-5 pt-3 pb-1">
-          Cần xử lý{rows.length ? ` · ${rows.length} việc` : ''}
-        </h2>
+        <h2 className="heading m-0 px-5 pt-3 pb-1">Cần xử lý{rows.length ? ` · ${rows.length} việc` : ''}</h2>
         {rows.length === 0 ? (
           <p className="body m-0 px-4 pb-3 text-ink-muted">Không có việc cần xử lý.</p>
         ) : (

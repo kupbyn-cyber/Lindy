@@ -10,8 +10,8 @@ export const Route = createFileRoute('/_app/them/doi-mat-khau')({
 function Page() {
   const navigate = useNavigate()
   return (
-    <section className="px-4 pt-2">
-      <ScreenHeader className="-mx-4 mb-3" title="Đổi mật khẩu" back={{ to: '/them', label: 'Về Thêm' }} />
+    <section className="flex flex-col gap-3 px-4">
+      <ScreenHeader className="-mx-4" title="Đổi mật khẩu" back={{ to: '/them', label: 'Về Thêm' }} />
       <ChangePasswordForm onDone={() => void navigate({ to: '/them' })} />
     </section>
   )

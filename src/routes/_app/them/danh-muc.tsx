@@ -52,7 +52,7 @@ function CatalogPage() {
   }
 
   return (
-    <section className="flex flex-col gap-3 pt-1">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 px-4">
         <ScreenHeader className="-mx-4" title="Danh mục dịch vụ" back={{ to: '/them', label: 'Về Thêm' }} />
         <div className="grid grid-cols-2 gap-2">

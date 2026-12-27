@@ -5,6 +5,7 @@ import {
   isEven,
   reassignable,
   sameStaff,
+  sharedStaff,
   togglePicked,
 } from '../../src/lib/line-staff'
 import { type DraftLine, draftMark, draftPayload } from '../../src/lib/order-draft'
@@ -13,6 +14,12 @@ import { type CatalogLookup, computeOrder, type DiscountInput } from '../../src/
 const s = (...ids: string[]) => ids.map((userId) => ({ userId }))
 
 describe('S67, S78 — thợ mặc định', () => {
+  it('mở lại đơn: mọi món cùng nhóm thợ thì bật sẵn nhóm đó, khác nhau hay chưa có món thì không', () => {
+    expect(sharedStaff([{ staff: s('a', 'b') }, { staff: s('b', 'a') }])).toEqual(['a', 'b'])
+    expect(sharedStaff([{ staff: s('a') }, { staff: s('b') }])).toBeNull()
+    expect(sharedStaff([{ staff: [] }])).toBeNull()
+    expect(sharedStaff([])).toBeNull()
+  })
   it('chọn tay trước, rồi người đang lên đơn, không có thì trống', () => {
     expect(defaultStaffOf(['a', 'b'], ['b'], 'a')).toEqual(s('b'))
     expect(defaultStaffOf(['a', 'b'], ['a', 'b'], 'a')).toEqual(s('a', 'b'))

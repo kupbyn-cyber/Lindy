@@ -53,7 +53,7 @@ function Page() {
   }
 
   return (
-    <section className="flex flex-col gap-3 pt-1">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 px-4">
         <ScreenHeader className="-mx-4" title="Sổ tiền" back={{ to: '/them', label: 'Về Thêm' }} />
       </div>

@@ -341,3 +341,12 @@ Lý do, số liệu, phản biện: docs/vibe/nang-cap-luong-dung/. Không có m
 | S79 | **Phiếu lương gom đơn theo ngày**, ngày mới nhất trước, có tên khách, món, thợ cùng làm và tổng ngày. Hai ngày gần nhất mở sẵn 3 đơn, ngày cũ thu gọn; bản in bung hết. |
 
 Brief, kế hoạch, phản biện: docs/vibe/hom-nay-cua-tho/. Migration 0039.
+
+## S80–S81 — Giao diện điện thoại gọn theo kiểu iPhone (anh Đức duyệt 28/12/2026)
+
+Giữ bộ màu đen trắng của S51; không đổi luồng, quyền, dữ liệu. Bản vẽ, số đo: docs/vibe/hom-nay-cua-tho/. Không có migration.
+
+| Mã | Quyết định |
+|---|---|
+| S80 | **Một khuôn cho mọi màn điện thoại.** Bỏ thanh trên có chữ LINDY OS; chữ này chỉ còn ở màn đăng nhập, bill và ảnh thành phẩm. Màn chính có tiêu đề to 34px, màn con có nút quay lại và tiêu đề 17px ở cùng một chỗ. Thang chữ 34 · 28 · 22 · 17 · 15 · 13, 11px chỉ cho thanh dưới. Nền xám nhạt, thông tin nằm trong khối trắng; đường kẻ chỉ ngăn dòng trong khối. Chọn thì **nền đen chữ trắng**, phân đoạn thì mục chọn nền trắng. **Bảng trượt đóng được bằng cách kéo đầu bảng xuống**, nút X giữ nguyên (S05). Thay S51 phần thanh trên và ánh sáng nền. |
+| S81 | **Đổi chỗ vài thứ trên màn.** Mục cuối thanh dưới của tài khoản thợ tên là **Của tôi**: Lương, Chấm công, Tạm ứng hiện sẵn số; Linh, Nhung vẫn là **Thêm**, có thêm nhóm Việc của quán kèm số việc chờ. Chấm công mở từ mục này. Thông báo ở biểu tượng chuông trên Hôm nay, Tổng quan. Đơn hàng: tên khách đứng trước, mã đơn ở dòng dưới; đơn đã thu đủ không gắn nhãn. Lịch: dải 7 ngày, lọc trạng thái ở biểu tượng cạnh nút tìm. Lên đơn: Hay dùng là danh sách dòng, **tổng tiền nằm bên trái thanh nút**, bên phải là Lưu và Làm xong. Mở lại đơn mà mọi món cùng một nhóm thợ thì hàng Ai làm bật sẵn nhóm đó. Thay S67 phần ô hai cột và tổng tiền trên nút, S74 phần vị trí lọc của Lịch. |

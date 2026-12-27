@@ -13,9 +13,6 @@ body {
 body:has(.lo-actionbar) {
   --lo-actionbar-h: 75px;
 }
-body:has(.lo-actionbar.has-note) {
-  --lo-actionbar-h: 97px;
-}
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -44,6 +41,13 @@ body {
   border: 0;
   padding: 0;
   cursor: pointer;
+  position: relative;
+}
+/* Vùng chạm rộng hơn chữ, gồm cả SĐT và link trong câu */
+.lo-link::after {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
 }
 /* :where để không đè cỡ chữ của .label, .caption đi cùng */
 :where(button.lo-link) {
@@ -108,7 +112,6 @@ body {
   overflow: hidden;
 }
 .lo-screen-sub {
-  margin: 0;
   padding: 2px 20px 0;
   color: var(--ink-muted);
 }
@@ -209,9 +212,11 @@ body {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+  min-width: var(--tap-min);
   min-height: var(--control-h);
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border: 0;
+  white-space: nowrap;
   border-radius: var(--radius-full);
   font-family: var(--font-sans);
   cursor: pointer;
@@ -324,7 +329,8 @@ body {
 }
 .lo-seg-item {
   position: relative;
-  flex: 1;
+  /* Nhãn dài hơn được rộng hơn, đủ chữ cả khi có số đếm */
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 40px;
   padding: 0 var(--space-2);
@@ -438,6 +444,11 @@ body {
   text-overflow: ellipsis;
 }
 .lo-row-meta {
+  /* Dòng phụ dài thì xuống dòng thứ hai rồi mới cắt: màn hẹp vẫn đọc đủ */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
   color: var(--ink-muted);
 }
 .lo-row-side {
@@ -700,6 +711,36 @@ select.lo-input {
   color: var(--danger);
 }
 
+.lo-dot {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cal-now);
+}
+/* Ô ngày, ô chọn phủ lên nút biểu tượng: chạm mở thẳng lịch, danh sách của máy */
+.lo-date-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 17px;
+  cursor: pointer;
+}
+.lo-date-cover::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
 /* Thông tin, cảnh báo trong form (không chặn lưu) */
 .lo-note {
   display: flex;
@@ -736,7 +777,8 @@ select.lo-input {
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px - var(--kb));
   display: flex;
   flex-direction: column;
-  background: var(--surface-raised);
+  /* Nền xám như màn chính để khối trắng bên trong nổi lên */
+  background: var(--surface);
   border: 1px solid var(--dialog-edge);
   border-bottom: 0;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
@@ -744,11 +786,25 @@ select.lo-input {
   animation: lo-slide 160ms ease-out;
 }
 .lo-sheet-head {
+  position: relative;
+  /* Kéo xuống ở đây là đóng bảng (S80); nội dung bên dưới vẫn cuộn bình thường */
+  touch-action: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--line);
+  padding: 14px var(--space-2) 0 20px;
+}
+.lo-sheet-head::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 3px;
+  background: var(--line-strong);
+  opacity: 0.5;
 }
 .lo-sheet-body {
   overflow-y: auto;
@@ -763,8 +819,7 @@ select.lo-input {
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--line);
-  background: var(--surface-raised);
+  background: var(--surface);
 }
 .lo-dialog {
   position: fixed;
@@ -837,62 +892,37 @@ select.lo-input {
   border-top: 1px solid var(--line);
 }
 
-/* Màn lên đơn: thêm dòng tóm tắt món trên hàng nút (S67) */
-.lo-actionbar.has-note {
-  flex-wrap: wrap;
-  padding-top: var(--space-1);
+/* Màn lên đơn: tổng tiền và tóm tắt món bên trái, nút bên phải (S67, S80) */
+.lo-actionbar.has-total {
+  align-items: center;
 }
-.lo-actionbar.has-note > .lo-btn {
-  flex: 1 1 0;
-  width: auto;
+.lo-actionbar.has-total > .lo-btn {
+  flex: none;
+  min-height: 50px;
 }
-.lo-actionbar.has-note > .lo-btn-primary {
-  flex: 2 1 auto;
-}
-.lo-actionbar-note {
-  position: relative;
-  flex: 0 0 100%;
-  height: 28px;
+.lo-actionbar-total {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   border: 0;
   background: none;
+  color: var(--ink);
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
 }
-.lo-actionbar-note:disabled {
+.lo-actionbar-total > .small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lo-actionbar-total:disabled {
+  color: var(--ink-muted);
   cursor: default;
 }
 .lo-order-lines {
   scroll-margin-top: 72px;
-}
-
-/* Ô chọn món một chạm (S67) */
-.lo-pick {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 62px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lo-pick.is-on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-.lo-pick:disabled {
-  color: var(--ink-muted);
-  cursor: default;
 }
 
 /* Tăng giảm số lượng (ngón, hình, cái) */
@@ -963,12 +993,12 @@ select.lo-input {
 .lo-cell-tap:focus-visible,
 .lo-file:focus-visible + .lo-btn,
 .lo-toggle:focus-visible,
-.lo-pick:focus-visible,
 .lo-stepper button:focus-visible,
 .lo-input:focus-visible,
 .lo-input:focus,
 .lo-link:focus-visible,
-.lo-icon-btn:focus-visible {
+.lo-icon-btn:focus-visible,
+.lo-icon-btn:has(.lo-date-cover:focus-visible) {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -1083,6 +1113,7 @@ main:has(.lo-day-screen) {
     padding-bottom: 0;
   }
   .lo-card,
+  .lo-group,
   .lo-sheet,
   .lo-sheet-body,
   .lo-row {

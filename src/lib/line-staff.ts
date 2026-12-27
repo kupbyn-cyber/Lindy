@@ -30,6 +30,12 @@ export function togglePicked(current: StaffShare[], id: string, replace: boolean
 export const sameStaff = (a: StaffShare[], b: StaffShare[]) =>
   a.length === b.length && a.every((s) => b.some((x) => x.userId === s.userId))
 
+/** Đơn mở lại mà mọi món cùng một nhóm thợ thì hàng "Ai làm?" bật sẵn đúng nhóm đó, không phải người đang mở đơn. */
+export function sharedStaff(lines: { staff: StaffShare[] }[]): string[] | null {
+  const first = lines[0]?.staff
+  return first?.length && lines.every((l) => sameStaff(l.staff, first)) ? first.map((s) => s.userId) : null
+}
+
 type EvenLine = { staff: StaffShare[]; even?: boolean }
 
 /**

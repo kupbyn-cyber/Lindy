@@ -161,7 +161,7 @@ function Page() {
                   <button
                     key={l.userId}
                     type="button"
-                    className="lo-row lo-row-action w-full border-0 bg-transparent text-left"
+                    className="lo-row lo-row-action"
                     onClick={() => setOpenId(l.userId)}
                   >
                     <span className="lo-row-main">

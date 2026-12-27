@@ -24,7 +24,15 @@ import {
 import { ApiError, api } from '~/lib/api'
 import { type ExtraItem, extraItems } from '~/lib/extras'
 import { TICKETS_ENABLED } from '~/lib/features'
-import { defaultStaffOf, evenSplit, isEven, reassignable, sameStaff, togglePicked } from '~/lib/line-staff'
+import {
+  defaultStaffOf,
+  evenSplit,
+  isEven,
+  reassignable,
+  sameStaff,
+  sharedStaff,
+  togglePicked,
+} from '~/lib/line-staff'
 import { useBranch, useCan, useMe } from '~/lib/me'
 import { formatVND } from '~/lib/money'
 import { type DraftLine, draftMark, draftPayload } from '~/lib/order-draft'
@@ -160,7 +168,7 @@ export function OrderEditor(props: {
   const nameOf = (id: string) => staffList.find((s) => s.id === id)?.displayName ?? '—'
   const staffIds = staffList.map((s) => s.id)
   // Chỉ nhớ lựa chọn tay: danh sách thợ tải về sau, chưa chọn thì theo người đang lên đơn
-  const [pickedStaff, setPickedStaff] = useState<string[] | null>(null)
+  const [pickedStaff, setPickedStaff] = useState<string[] | null>(() => sharedStaff(draft.items))
   const defaultStaff = defaultStaffOf(staffIds, pickedStaff, me.userId)
   const [headOpen, setHeadOpen] = useState(false)
   const myLevel = levelOf(branch?.perms ?? [])
@@ -410,13 +418,11 @@ export function OrderEditor(props: {
       {/* Khách, ngày, thợ: đơn Đang làm gọn một dòng để món hay dùng nằm ngay màn đầu (S67) */}
       <div className="flex flex-col gap-3 px-4">
         {inlinePicker ? (
-          <div className="lo-card flex items-center justify-between gap-3 py-2!">
-            <span className="body flex min-w-0">
-              <span className="body-strong truncate">{customerName}</span>
-              <span className="shrink-0 whitespace-pre">{` · ${dayName}`}</span>
-            </span>
+          // Tên khách đã ở tiêu đề màn
+          <div className="-my-2 flex items-center justify-between gap-3 px-1">
+            <span className="caption text-ink-muted">Làm {dayName.toLowerCase()}</span>
             <Button variant="quiet" aria-expanded={headOpen} onClick={() => setHeadOpen((v) => !v)}>
-              {headOpen ? 'Đóng' : 'Đổi'}
+              {headOpen ? 'Đóng' : 'Đổi khách, ngày'}
             </Button>
           </div>
         ) : null}
@@ -464,10 +470,13 @@ export function OrderEditor(props: {
           </>
         ) : null}
         {inlinePicker ? (
-          <div className="lo-field">
-            <span className="lo-field-label label">
-              Ai làm?{defaultStaff.length > 1 ? ' Món chọn tiếp theo chia đều.' : ''}
-            </span>
+          <div className="flex flex-col gap-2">
+            <h2 className="heading m-0 flex items-baseline justify-between gap-2 px-1">
+              Ai làm?
+              {defaultStaff.length > 1 ? (
+                <span className="caption text-ink-muted">chia đều món chọn tiếp</span>
+              ) : null}
+            </h2>
             <div className="lo-chips -mx-4 px-4">
               {staffList.map((x) => {
                 const on = defaultStaff.some((s) => s.userId === x.id)
@@ -704,19 +713,23 @@ export function OrderEditor(props: {
         </button>
       ) : null}
 
-      <div className={cx('lo-actionbar', inlinePicker && 'has-note')}>
+      <div className={cx('lo-actionbar', inlinePicker && 'has-total')}>
         {inlinePicker ? (
           <button
             type="button"
-            className={cx('lo-actionbar-note caption', problem ? 'text-danger' : 'text-ink-muted')}
+            className="lo-actionbar-total"
+            aria-label={`Trong đơn: ${problem ?? summary}`}
             disabled={draft.items.length === 0}
             onClick={() => linesRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
           >
-            {problem ?? summary}
+            <span className="lo-money title2">{formatVND(computed.netAmount)}</span>
+            <span className={cx('small', problem ? 'text-danger' : 'text-ink-muted')}>
+              {problem ?? summary}
+            </span>
           </button>
         ) : null}
         <Button
-          block
+          block={!inlinePicker}
           variant={awaiting || confirmedEdit ? 'primary' : 'secondary'}
           loading={busy === 'save'}
           disabled={!!busy || computed.errors.length > 0 || !catalog.data || belowOld}
@@ -726,7 +739,7 @@ export function OrderEditor(props: {
         </Button>
         {!isEdit || props.order?.status === 'in_progress' ? (
           <Button
-            block
+            block={!inlinePicker}
             variant="primary"
             loading={busy === 'done'}
             disabled={
@@ -734,7 +747,7 @@ export function OrderEditor(props: {
             }
             onClick={() => void save(true)}
           >
-            Làm xong{computed.netAmount > 0 ? ` · ${formatVND(computed.netAmount)}` : ''}
+            Làm xong
           </Button>
         ) : null}
       </div>
@@ -989,7 +1002,11 @@ function LineCard(props: {
               Chia đều:{' '}
               {line.staff.map((s) => `${props.nameOf(s.userId)} ${formatVND(s.amount ?? 0)}`).join(', ')}
             </span>
-            <Button variant="quiet" onClick={() => props.onPatch({ staff: line.staff, even: false })}>
+            <Button
+              variant="quiet"
+              className="shrink-0"
+              onClick={() => props.onPatch({ staff: line.staff, even: false })}
+            >
               Sửa tiền
             </Button>
           </div>

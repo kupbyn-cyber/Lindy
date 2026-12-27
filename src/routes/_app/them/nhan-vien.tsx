@@ -78,7 +78,7 @@ function Page() {
               <button
                 key={p.userId}
                 type="button"
-                className="lo-row lo-row-action w-full border-0 bg-transparent text-left"
+                className="lo-row lo-row-action"
                 onClick={() => setOpenId(p.userId)}
               >
                 <span className="lo-row-main">
@@ -112,7 +112,7 @@ function Page() {
             ))}
           </div>
           <section className="lo-card flex flex-col gap-1">
-            <span className="overline text-ink-muted">Thưởng KPI quản lý</span>
+            <h2 className="heading m-0">Thưởng KPI quản lý</h2>
             {kpiNow ? (
               <span className="body">
                 Doanh thu quán từ {formatVND(kpiNow.tier1Min)}: {pct(kpiNow.tier1Bps)}; từ{' '}
@@ -175,7 +175,7 @@ function StartMonth(props: { d: PeopleData; onSaved: (d: PeopleData) => void }) 
 
   return (
     <section className="lo-card flex flex-col gap-2">
-      <span className="overline text-ink-muted">Tháng bắt đầu tính lương trên app</span>
+      <h2 className="heading m-0">Tháng bắt đầu tính lương trên app</h2>
       <span className="body">
         {props.d.startMonth ? `Tháng ${formatYearMonth(props.d.startMonth)}` : 'Chưa chọn'}
       </span>

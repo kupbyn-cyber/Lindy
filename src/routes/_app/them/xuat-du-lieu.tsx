@@ -116,7 +116,7 @@ function Page() {
         ))}
       </div>
       <section className="lo-card flex flex-col gap-2">
-        <span className="overline text-ink-muted">Sao lưu</span>
+        <h2 className="heading m-0">Sao lưu</h2>
         <span className="body">
           Bản sao lưu toàn bộ dữ liệu (đơn, khách, lịch, sổ tiền, công, lương, ảnh chứng từ). Không gồm mật
           khẩu. Giữ ở nơi an toàn.

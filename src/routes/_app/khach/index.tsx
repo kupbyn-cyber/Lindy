@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Icon, Note, StatusChip } from '~/components/ui'
+import { Icon, Note, ScreenHeader, StatusChip } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
 import { useCan } from '~/lib/me'
 import { maskPhonesInText, nameLooksMessy } from '~/lib/phone'
@@ -63,19 +63,12 @@ function CustomersPage() {
       .join(' · ')
 
   return (
-    <section className="flex flex-col pt-1">
-      <div
-        className="sticky z-[5] flex flex-col gap-2 bg-surface px-4 pb-2"
-        style={{ top: 'calc(var(--control-h) + env(safe-area-inset-top, 0px))' }}
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="screen-title m-0">Khách</h1>
-          {list.data ? (
-            <span className="caption text-ink-muted">
-              {qd ? `${items.length} kết quả` : `${items.length} khách`}
-            </span>
-          ) : null}
-        </div>
+    <section className="flex flex-col gap-4">
+      <ScreenHeader
+        title="Khách"
+        sub={list.data ? (qd ? `${items.length} kết quả` : `${items.length} khách gần đây`) : ' '}
+      />
+      <div className="sticky z-[5] bg-surface px-4 py-1" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="relative">
           <Icon
             name="search"
@@ -108,7 +101,7 @@ function CustomersPage() {
       ) : null}
       {groups.map((g, gi) => (
         <section key={g.label ?? `g${gi}`}>
-          {g.label ? <h2 className="heading m-0 px-5 pt-3 pb-1">{g.label}</h2> : null}
+          {g.label ? <h2 className="heading m-0 px-5 pb-[7px]">{g.label}</h2> : null}
           <div className="lo-group mx-4">
             {g.items.map((c) => (
               <Link key={c.id} to="/khach/$id" params={{ id: c.id }} className="lo-row lo-row-action">

@@ -57,7 +57,7 @@ function Page() {
   const open = d?.items.find((i) => i.id === openId) ?? null
 
   return (
-    <section className="flex flex-col gap-3 pt-1">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 px-4">
         <ScreenHeader
           className="-mx-4"
@@ -93,12 +93,7 @@ function Page() {
       {d && d.items.length === 0 ? <p className="body m-0 px-4 text-ink-muted">Không có phiếu nào.</p> : null}
       <div className="lo-group mx-4">
         {d?.items.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            className="lo-row lo-row-action w-full border-0 bg-transparent text-left"
-            onClick={() => setOpenId(e.id)}
-          >
+          <button key={e.id} type="button" className="lo-row lo-row-action" onClick={() => setOpenId(e.id)}>
             <span className="lo-row-main">
               <span className="body lo-row-title">
                 {e.categoryName} · {e.note}

@@ -468,29 +468,33 @@ function ImportList(props: { data: Imports | undefined }) {
   return (
     <section className="flex flex-col">
       <h2 className="heading m-0 px-1">Các lần đã nhập</h2>
-      {props.data.map((i) => (
-        <div key={i.id} className="lo-line flex items-center gap-2">
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="body-strong">{i.label ?? i.fileName}</span>
-            <span className="caption text-ink-muted">
-              {i.firstDate && i.lastDate
-                ? `${formatIsoDate(i.firstDate)}–${formatIsoDate(i.lastDate)} · `
-                : ''}
-              {i.rowCount} khoản · {formatVND(i.totalAmount)}
-              {i.skippedCount ? ` · bỏ qua ${i.skippedCount}` : ''} · {i.createdByName}{' '}
-              {formatDateTimeShort(i.createdAt)}
+      <div className="lo-group">
+        {props.data.map((i) => (
+          <div key={i.id} className="lo-line flex items-center gap-2">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="body-strong">{i.label ?? i.fileName}</span>
+              <span className="caption text-ink-muted">
+                {i.firstDate && i.lastDate
+                  ? `${formatIsoDate(i.firstDate)}–${formatIsoDate(i.lastDate)} · `
+                  : ''}
+                {i.rowCount} khoản · {formatVND(i.totalAmount)}
+                {i.skippedCount ? ` · bỏ qua ${i.skippedCount}` : ''} · {i.createdByName}{' '}
+                {formatDateTimeShort(i.createdAt)}
+              </span>
+              {i.cancelledAt ? (
+                <span className="caption text-ink-muted">Đã huỷ: {i.cancelReason}</span>
+              ) : null}
             </span>
-            {i.cancelledAt ? <span className="caption text-ink-muted">Đã huỷ: {i.cancelReason}</span> : null}
-          </span>
-          {i.cancelledAt ? (
-            <StatusChip tone={LABEL_TONE.voided}>Đã huỷ</StatusChip>
-          ) : (
-            <Button variant="quiet" onClick={() => setCancel(i)}>
-              Huỷ
-            </Button>
-          )}
-        </div>
-      ))}
+            {i.cancelledAt ? (
+              <StatusChip tone={LABEL_TONE.voided}>Đã huỷ</StatusChip>
+            ) : (
+              <Button variant="quiet" onClick={() => setCancel(i)}>
+                Huỷ
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
       <ConfirmDialog
         open={!!cancel}
         title="Huỷ lần nhập này?"

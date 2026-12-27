@@ -225,7 +225,7 @@ export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
 
   const needNote = act && (act.a === 'reject' || act.l.status === 'approved')
   return (
-    <div className="flex flex-col">
+    <div className="lo-group">
       {props.items.map((l) => (
         <div key={l.id} className="lo-line flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">

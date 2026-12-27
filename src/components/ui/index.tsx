@@ -5,6 +5,7 @@ import {
   type ButtonHTMLAttributes,
   createContext,
   type InputHTMLAttributes,
+  type PointerEvent,
   type ReactNode,
   type Ref,
   type TextareaHTMLAttributes,
@@ -470,6 +471,47 @@ export function Note(props: {
 
 // ---------------------------------------------------------------- Sheet, ConfirmDialog
 
+/** Kéo quá mức này, hoặc hất nhanh, thì đóng bảng */
+const DRAG_CLOSE_PX = 96
+const DRAG_CLOSE_SPEED = 0.6
+
+/**
+ * Kéo đầu bảng xuống để đóng (S80). Bảng luôn được trả về chỗ cũ khi thả tay: nơi gọi từ chối đóng (đang lưu) thì bảng
+ * vẫn nguyên vị trí, không kẹt lệch.
+ */
+function useDragClose(onClose: () => void) {
+  const sheet = useRef<HTMLDivElement>(null)
+  const from = useRef<{ y: number; t: number } | null>(null)
+  const move = (dy: number) => {
+    if (sheet.current) sheet.current.style.transform = dy > 0 ? `translateY(${dy}px)` : ''
+  }
+  const head = {
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      if ((e.target as HTMLElement).closest('button, input, a')) return
+      from.current = { y: e.clientY, t: e.timeStamp }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      if (sheet.current) sheet.current.style.transition = 'none'
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      if (from.current) move(e.clientY - from.current.y)
+    },
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+      const f = from.current
+      if (!f) return
+      from.current = null
+      const dy = e.clientY - f.y
+      if (sheet.current) sheet.current.style.transition = 'transform 160ms ease-out'
+      move(0)
+      if (dy > DRAG_CLOSE_PX || (dy > 24 && dy / Math.max(1, e.timeStamp - f.t) > DRAG_CLOSE_SPEED)) onClose()
+    },
+    onPointerCancel: () => {
+      from.current = null
+      move(0)
+    },
+  }
+  return { sheet, head }
+}
+
 export function Sheet(props: {
   open: boolean
   title: string
@@ -488,12 +530,13 @@ export function Sheet(props: {
       document.body.style.overflow = prev
     }
   }, [props.open, props.onClose])
+  const drag = useDragClose(props.onClose)
   if (!props.open) return null
   return (
     <>
       <div className="lo-backdrop" onClick={props.onClose} aria-hidden="true" />
-      <div className="lo-sheet" role="dialog" aria-modal="true" aria-label={props.title}>
-        <div className="lo-sheet-head">
+      <div ref={drag.sheet} className="lo-sheet" role="dialog" aria-modal="true" aria-label={props.title}>
+        <div className="lo-sheet-head" {...drag.head}>
           <h2 className="body-strong m-0 flex-1">{props.title}</h2>
           <CloseButton onClick={props.onClose} />
         </div>

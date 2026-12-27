@@ -348,10 +348,7 @@ export function OrderView(props: {
           <p className="body m-0 px-4 py-2 text-ink-muted">Đơn chưa có dịch vụ.</p>
         ) : null}
         {d.items.map((it) => (
-          <div
-            key={it.position}
-            className="lo-line flex flex-col gap-1"
-          >
+          <div key={it.position} className="lo-line flex flex-col gap-1">
             <div className="flex items-start justify-between gap-2">
               <span className="body min-w-0 break-words">
                 {it.name}
@@ -492,10 +489,7 @@ export function OrderView(props: {
           <h2 className="heading m-0 px-5">Phiếu hoàn</h2>
           <div className="lo-group mx-4">
             {d.refunds.map((r) => (
-              <div
-                key={r.id}
-                className="lo-line flex flex-col gap-1"
-              >
+              <div key={r.id} className="lo-line flex flex-col gap-1">
                 <div className="flex items-start justify-between gap-2">
                   <span className="body-strong">
                     Hoàn {formatVND(r.amount)} · {r.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}
@@ -542,10 +536,7 @@ export function OrderView(props: {
           <h2 className="heading m-0 px-5">Bảo hành, xử lý khiếu nại</h2>
           <div className="lo-group mx-4">
             {d.tickets.map((t) => (
-              <div
-                key={t.id}
-                className="lo-line flex flex-col gap-0.5"
-              >
+              <div key={t.id} className="lo-line flex flex-col gap-0.5">
                 <div className="flex items-start justify-between gap-2">
                   <span className={t.voided ? 'body text-ink-muted line-through' : 'body-strong'}>
                     {OUTCOME_LABEL[t.outcome]}

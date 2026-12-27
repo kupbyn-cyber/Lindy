@@ -90,7 +90,7 @@ function DemoPage() {
   }
 
   return (
-    <section className="flex flex-col gap-3 px-4 pt-2">
+    <section className="flex flex-col gap-5 px-4">
       <ScreenHeader className="-mx-4" title="Dữ liệu dùng thử" back={{ to: '/them', label: 'Về Thêm' }} />
       {q.isError ? <Note tone="danger">{errorText(q.error)}</Note> : null}
       {s ? (

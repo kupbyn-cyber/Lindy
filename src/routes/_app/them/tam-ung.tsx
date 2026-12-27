@@ -53,7 +53,7 @@ function Page() {
   const staffView = d && !d.can.approve && !d.can.pay
 
   return (
-    <section className="flex flex-col gap-3 pt-1">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 px-4">
         <ScreenHeader
           className="-mx-4"
@@ -122,12 +122,7 @@ function Page() {
       ) : null}
       <div className="lo-group mx-4">
         {d?.items.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            className="lo-row lo-row-action w-full border-0 bg-transparent text-left"
-            onClick={() => setOpenId(a.id)}
-          >
+          <button key={a.id} type="button" className="lo-row lo-row-action" onClick={() => setOpenId(a.id)}>
             <span className="lo-row-main">
               <span className="body lo-row-title">
                 {a.mine ? '' : `${a.name} · `}
