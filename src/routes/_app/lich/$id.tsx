@@ -82,7 +82,7 @@ const FIELD_LABEL: Record<string, string> = {
 
 function Row(props: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 border-b border-line px-4 py-2">
+    <div className="lo-line flex gap-3">
       <span className="label w-24 flex-none pt-0.5 text-ink-muted">{props.label}</span>
       <span className="body min-w-0 flex-1 break-words">{props.children}</span>
     </div>
@@ -315,7 +315,7 @@ function DetailPage() {
         <History id={d.id} />
       ) : (
         <>
-          <div className="border-t border-line bg-surface-raised">
+          <div className="lo-group mx-4">
             <Row label="Thời gian">
               {weekdayLong(d.date)} {formatIsoDate(d.date)},{' '}
               <span className="whitespace-nowrap">
@@ -377,8 +377,8 @@ function DetailPage() {
 
           {d.orders.length > 0 ? (
             <div className="flex flex-col gap-1">
-              <h2 className="overline m-0 px-4 text-ink-muted">Đơn từ lịch này</h2>
-              <div className="border-t border-line">
+              <h2 className="heading m-0 px-5">Đơn từ lịch này</h2>
+              <div className="lo-group mx-4">
                 {d.orders.map((o) =>
                   o.visible ? (
                     <Link
@@ -571,7 +571,7 @@ function History(props: { id: string }) {
   if (q.isLoading) return <p className="body px-4 text-ink-muted">Đang tải…</p>
   if (q.isError) return <p className="body px-4 text-danger">{errorText(q.error)}</p>
   return (
-    <div className="border-t border-line">
+    <div className="lo-group mx-4">
       {q.data?.items.map((a) => {
         const changes =
           a.beforeJson && a.afterJson
@@ -580,7 +580,7 @@ function History(props: { id: string }) {
               )
             : []
         return (
-          <div key={a.id} className="border-b border-line bg-surface-raised px-4 py-2">
+          <div key={a.id} className="lo-line">
             <div className="flex justify-between gap-2">
               <span className="body-strong">{AUDIT_LABEL[a.action] ?? a.action}</span>
               <span className="caption text-ink-muted">{formatDateTimeShort(a.occurredAt)}</span>

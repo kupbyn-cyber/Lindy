@@ -137,7 +137,7 @@ export function Payslip(props: { month: string; userId: string }) {
 
       {d.advances.length ? (
         <section className="flex flex-col gap-1">
-          <h3 className="overline m-0 text-ink-muted">Tạm ứng trừ vào tháng này</h3>
+          <h3 className="heading m-0 px-1">Tạm ứng trừ vào tháng này</h3>
           {d.advances.map((a) => (
             <div key={a.id} className="flex items-baseline justify-between gap-2">
               <span className="body">
@@ -151,7 +151,7 @@ export function Payslip(props: { month: string; userId: string }) {
 
       {d.payouts.length ? (
         <section className="flex flex-col gap-1">
-          <h3 className="overline m-0 text-ink-muted">Đã trả lương</h3>
+          <h3 className="heading m-0 px-1">Đã trả lương</h3>
           {d.payouts.map((p) => (
             <div key={p.id} className="flex items-baseline justify-between gap-2">
               <span className="body">
@@ -270,7 +270,7 @@ function Adjustments(props: { d: Slip; onDone: (s: Slip) => void }) {
   const label = { bonus: 'Thưởng thêm', deduction: 'Khấu trừ', carry: 'Tạm ứng vượt lương' } as const
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="overline m-0 text-ink-muted">Thưởng thêm, khấu trừ</h3>
+      <h3 className="heading m-0 px-1">Thưởng thêm, khấu trừ</h3>
       {d.adjustments.map((a) => (
         <div key={a.id} className="flex items-center gap-2">
           <span className="flex min-w-0 flex-1 flex-col">

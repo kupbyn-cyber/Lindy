@@ -73,7 +73,7 @@ function Page() {
 function Card(props: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1">
-      <h2 className="overline m-0 px-4 text-ink-muted">{props.title}</h2>
+      <h2 className="heading m-0 px-5">{props.title}</h2>
       <div className="mx-4 lo-card flex flex-col gap-3">{props.children}</div>
     </section>
   )

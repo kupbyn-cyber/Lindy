@@ -307,7 +307,7 @@ export function OrderView(props: {
         </div>
       </div>
 
-      <div className="border-t border-line bg-surface-raised">
+      <div className="lo-group mx-4">
         <Info label="Khách">
           {d.customer ? (
             <>
@@ -343,14 +343,14 @@ export function OrderView(props: {
         ) : null}
       </div>
 
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {d.items.length === 0 ? (
           <p className="body m-0 px-4 py-2 text-ink-muted">Đơn chưa có dịch vụ.</p>
         ) : null}
         {d.items.map((it) => (
           <div
             key={it.position}
-            className="flex flex-col gap-1 border-b border-line bg-surface-raised px-4 py-2"
+            className="lo-line flex flex-col gap-1"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="body min-w-0 break-words">
@@ -452,8 +452,8 @@ export function OrderView(props: {
 
       {d.payments.length > 0 ? (
         <section className="flex flex-col gap-1">
-          <h2 className="overline m-0 px-4 text-ink-muted">Tiền thu</h2>
-          <div className="border-t border-line">
+          <h2 className="heading m-0 px-5">Tiền thu</h2>
+          <div className="lo-group mx-4">
             {d.payments.map((p) => (
               <div key={p.id} className="lo-row">
                 <span className="lo-row-main">
@@ -489,12 +489,12 @@ export function OrderView(props: {
 
       {d.refunds.length > 0 ? (
         <section className="flex flex-col gap-1">
-          <h2 className="overline m-0 px-4 text-ink-muted">Phiếu hoàn</h2>
-          <div className="border-t border-line">
+          <h2 className="heading m-0 px-5">Phiếu hoàn</h2>
+          <div className="lo-group mx-4">
             {d.refunds.map((r) => (
               <div
                 key={r.id}
-                className="flex flex-col gap-1 border-b border-line bg-surface-raised px-4 py-2"
+                className="lo-line flex flex-col gap-1"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="body-strong">
@@ -539,12 +539,12 @@ export function OrderView(props: {
       {/* Phiếu xử lý tạm ẩn trong bản này (S28); bật lại ở ~/lib/features */}
       {TICKETS_ENABLED && d.status === 'confirmed' && (d.tickets.length > 0 || c.createTicket) ? (
         <section className="flex flex-col gap-1">
-          <h2 className="overline m-0 px-4 text-ink-muted">Bảo hành, xử lý khiếu nại</h2>
-          <div className="border-t border-line">
+          <h2 className="heading m-0 px-5">Bảo hành, xử lý khiếu nại</h2>
+          <div className="lo-group mx-4">
             {d.tickets.map((t) => (
               <div
                 key={t.id}
-                className="flex flex-col gap-0.5 border-b border-line bg-surface-raised px-4 py-2"
+                className="lo-line flex flex-col gap-0.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className={t.voided ? 'body text-ink-muted line-through' : 'body-strong'}>
@@ -675,7 +675,7 @@ export function OrderView(props: {
         ) : null}
       </div>
 
-      <div className="border-t border-line bg-surface-raised">
+      <div className="lo-group mx-4">
         <Info label="Người tạo">
           {d.createdByName} <span className="text-ink-muted">· {formatDateTimeShort(d.createdAt)}</span>
         </Info>
@@ -937,9 +937,9 @@ function History(props: { id: string }) {
   if (q.isLoading) return <p className="body px-4 text-ink-muted">Đang tải…</p>
   if (q.isError) return <p className="body px-4 text-danger">{errorText(q.error)}</p>
   return (
-    <div className="border-t border-line">
+    <div className="lo-group mx-4">
       {q.data?.items.map((a) => (
-        <div key={a.id} className="border-b border-line bg-surface-raised px-4 py-2">
+        <div key={a.id} className="lo-line">
           <div className="flex justify-between gap-2">
             <span className="body-strong">{AUDIT_LABEL[a.action] ?? a.action}</span>
             <span className="caption text-ink-muted">{formatDateTimeShort(a.occurredAt)}</span>
@@ -965,7 +965,7 @@ function History(props: { id: string }) {
 
 function Info(props: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 border-b border-line px-4 py-2">
+    <div className="lo-line flex gap-3">
       <span className="label w-24 flex-none pt-0.5 text-ink-muted">{props.label}</span>
       <span className="body min-w-0 flex-1 break-words">{props.children}</span>
     </div>

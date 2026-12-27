@@ -227,7 +227,7 @@ export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
   return (
     <div className="flex flex-col">
       {props.items.map((l) => (
-        <div key={l.id} className="flex flex-col gap-1 border-t border-line py-2">
+        <div key={l.id} className="lo-line flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
             <span className="body-strong">
               {props.showName ? `${l.name} · ` : ''}

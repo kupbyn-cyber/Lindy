@@ -78,7 +78,7 @@ function Page() {
   }
 
   return (
-    <section className="flex flex-col gap-3 px-4 pt-1 pb-4">
+    <section className="flex flex-col gap-4 px-4 pb-4">
       <div className="flex flex-col gap-1">
         <ScreenHeader className="-mx-4" title="Xuất dữ liệu" back={{ to: '/them', label: 'Về Thêm' }} />
         <p className="caption m-0 text-ink-muted">Mở bằng Excel, Numbers, Google Sheets.</p>
@@ -90,9 +90,9 @@ function Page() {
         value={month}
         onChange={(e) => e.target.value && void navigate({ search: { m: e.target.value }, replace: true })}
       />
-      <div className="-mx-4 border-t border-line">
+      <div className="lo-group">
         {KINDS.map((k) => (
-          <div key={k.kind} className="flex items-center gap-2 border-b border-line px-4 py-2">
+          <div key={k.kind} className="lo-line flex items-center gap-2">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="body-strong">
                 {k.label}

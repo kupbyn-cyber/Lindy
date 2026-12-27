@@ -151,7 +151,7 @@ function AccountsPage() {
         }
       />
       {list.isError ? <p className="body px-4 text-danger">{errorText(list.error)}</p> : null}
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {list.data?.items.map((u) => (
           <button
             key={u.id}

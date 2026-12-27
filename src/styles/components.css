@@ -11,7 +11,7 @@ body {
   --lo-bottom-offset: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--lo-actionbar-h));
 }
 body:has(.lo-actionbar) {
-  --lo-actionbar-h: 69px;
+  --lo-actionbar-h: 75px;
 }
 body:has(.lo-actionbar.has-note) {
   --lo-actionbar-h: 97px;
@@ -21,27 +21,13 @@ html {
   -webkit-text-size-adjust: 100%;
   background: var(--surface);
 }
-/* Nền ở html, body trong suốt: lớp ánh sáng z-index −1 nằm trên nền trang, dưới mọi nội dung (như CEN). */
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-}
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: var(--page-glow);
-}
-@media (prefers-reduced-transparency: reduce) {
-  body::before {
-    display: none;
-  }
 }
 .lo-icon {
   display: block;
@@ -75,54 +61,56 @@ body::before {
   cursor: pointer;
 }
 
-/* AppBar: nền đặc, viền dưới; kính chỉ dùng ở thanh dưới vì nội dung dài cuộn qua thanh trên liên tục */
-.lo-appbar {
-  position: sticky;
+/* Dải che vùng tai thỏ: không còn thanh trên (S80) nên nội dung cuộn qua phía dưới giờ và pin của máy */
+.lo-statusbar {
+  position: fixed;
   top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-h);
-  padding: env(safe-area-inset-top, 0px) var(--space-4) 0;
-  background: var(--surface-raised);
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 11;
+  background: var(--surface);
 }
-.lo-appbar-brand {
-  font-family: var(--font-brand);
-  white-space: nowrap;
-}
-.lo-appbar-branch {
-  margin-left: auto;
-  padding: 2px var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-.lo-appbar-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.lo-shell {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Tiêu đề màn: nút quay lại 44px, tiêu đề, nút biểu tượng bên phải (một kiểu cho mọi màn, học từ CEN) */
+/* Tiêu đề màn (S80), hai loại, mỗi loại một vị trí ở mọi màn: màn chính chữ 34px; màn con cao 52px, dính trên cùng khi
+   cuộn, có nút quay lại. Chữ bắt đầu ở 20px, thẳng với tiêu đề nhóm. */
 .lo-screen-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-1);
-  min-height: var(--tap-min);
-  padding: var(--space-1) var(--space-4) 0;
+  min-height: 57px;
+  box-sizing: border-box;
+  padding: 14px var(--space-2) 0 20px;
 }
 .lo-screen-head.has-back {
-  padding-left: var(--space-1);
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 var(--space-2) 0 6px;
+  background: var(--surface);
 }
 .lo-screen-title {
   flex: 1;
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+.has-back .lo-screen-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.lo-screen-sub {
+  margin: 0;
+  padding: 2px 20px 0;
+  color: var(--ink-muted);
 }
 .lo-screen-actions {
   flex: none;
@@ -178,18 +166,25 @@ body::before {
 .lo-nav-icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 28px;
-  border-radius: var(--radius-full);
+  height: 26px;
 }
 .lo-nav-item.is-active {
   color: var(--ink);
 }
-.lo-nav-item.is-active .lo-nav-icon {
-  background: var(--accent-soft);
-}
 .lo-nav-label {
   white-space: nowrap;
+}
+/* Đang ở mục nào thì biểu tượng tô đặc, chữ đậm */
+.lo-nav-item.is-active .lo-icon {
+  fill: currentColor;
+}
+/* Nét bên trong biểu tượng tô đặc thì lấy màu nền để còn thấy hình */
+.lo-nav-item.is-active .lo-icon-cut {
+  fill: none;
+  stroke: var(--surface-raised);
+}
+.lo-nav-item.is-active .lo-nav-label {
+  font-weight: 600;
 }
 .lo-nav-badge {
   position: absolute;
@@ -199,8 +194,8 @@ body::before {
   height: 16px;
   padding: 0 4px;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--cal-now);
+  color: var(--on-cal-now);
   font-size: 11px;
   line-height: 16px;
   text-align: center;
@@ -215,9 +210,9 @@ body::before {
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--control-h);
-  padding: 0 var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-full);
   font-family: var(--font-sans);
   cursor: pointer;
   transition: transform 120ms ease;
@@ -239,34 +234,25 @@ body::before {
   color: var(--on-accent);
 }
 .lo-btn-secondary {
-  background: var(--surface-raised);
-  color: var(--ink);
-  border-color: var(--line-strong);
-}
-.lo-btn-soft {
   background: var(--surface-sunken);
   color: var(--ink);
 }
 .lo-btn-pill {
-  padding: 0 18px;
-  border-radius: var(--radius-full);
+  min-width: max-content;
 }
 .lo-btn-quiet {
   background: transparent;
   color: var(--ink);
   padding: 0 var(--space-2);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
 }
 .lo-btn-danger {
-  background: var(--surface-raised);
+  background: var(--danger-soft);
   color: var(--danger);
-  border-color: var(--danger);
 }
 .lo-btn-block {
   display: flex;
   width: 100%;
+  min-height: 50px;
 }
 /* Nút tắt có nền riêng, không giảm opacity (học từ CEN): nhìn là biết chưa bấm được */
 .lo-btn:disabled {
@@ -311,7 +297,7 @@ body::before {
   border: 0;
   background: transparent;
   color: var(--ink);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   cursor: pointer;
   position: relative;
 }
@@ -326,43 +312,45 @@ body::before {
   right: 4px;
 }
 
-/* SegmentedControl: như tab của CEN, mục chọn nền đặc; trong bảng trượt, hộp thoại dùng nền nhạt để không tranh với nút chính */
+/* SegmentedControl: nền xám, mục chọn nền trắng (S80); màu đen để dành cho nút chính. Mục cao 40px, vùng chạm phủ hết 44px */
 .lo-seg {
   display: flex;
   max-width: 100%;
-  gap: 2px;
-  padding: 3px;
+  padding: 2px;
   min-height: var(--control-h);
   box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
 }
 .lo-seg-item {
+  position: relative;
   flex: 1;
-  min-height: 36px;
-  padding: 0 var(--space-3);
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: 10px;
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--font-sans);
   cursor: pointer;
   white-space: nowrap;
 }
+.lo-seg-item::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
 @media (max-width: 389px) {
   .lo-seg-item {
-    padding-inline: 6px;
+    padding-inline: 4px;
   }
 }
 .lo-seg-item.is-active {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.lo-sheet .lo-seg-item.is-active,
-.lo-dialog .lo-seg-item.is-active {
-  background: var(--accent-soft);
+  background: var(--seg-on);
   color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 
 /* Money */
@@ -393,33 +381,43 @@ body::before {
 /* Card */
 .lo-card {
   background: var(--surface-raised);
-  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-3) var(--space-4);
+  padding: 14px var(--space-4);
   color: var(--ink);
 }
 .lo-overline {
   color: var(--ink-muted);
 }
 
-/* Dòng danh sách (OrderRow dùng chung) */
+/* Dòng danh sách nằm trong .lo-group: không viền, đường kẻ thụt vào theo chữ */
 .lo-row {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-  min-height: var(--tap-min);
-  padding: var(--space-2) var(--space-4);
+  min-height: 52px;
+  padding: 9px var(--space-4);
   background: var(--surface-raised);
   border: 0;
-  border-bottom: 1px solid var(--line);
   color: var(--ink);
   font: inherit;
   text-align: left;
   text-decoration: none;
+}
+.lo-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+.lo-row:first-child::before {
+  display: none;
 }
 .lo-row-action {
   cursor: pointer;
@@ -430,7 +428,7 @@ body::before {
 .lo-row-main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 .lo-row-title,
@@ -468,7 +466,7 @@ body::before {
 }
 .lo-group {
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface-raised);
   color: var(--ink);
 }
@@ -488,7 +486,6 @@ body::before {
   right: 0;
   height: 1px;
   background: var(--line);
-  opacity: 0.75;
 }
 .lo-cell-body {
   flex: 1;
@@ -541,50 +538,61 @@ body::before {
   padding-right: 14px;
 }
 
+/* Dòng tự do trong khối (nhiều phần tử bên trong), cùng đường kẻ với .lo-row */
+.lo-line {
+  position: relative;
+  padding: 10px var(--space-4);
+}
+.lo-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+.lo-line:first-child::before {
+  display: none;
+}
+
 /* Dòng đầu khối không có đường kẻ, kể cả khi bọc thêm một lớp */
 .lo-group > .lo-cell:first-child::before,
 .lo-group > :first-child > .lo-cell:first-child::before {
   display: none;
 }
 
-/* StatusChip: mỗi màu một nghĩa (S49, S51). Viền nhạt cùng tông như badge CEN. */
+/* StatusChip: mỗi màu một nghĩa (S49, S51). Nền nhạt, không viền. */
 .lo-chip {
   display: inline-flex;
   align-items: center;
-  padding: 1px var(--space-2);
-  border: 1px solid transparent;
+  padding: 2px 9px;
   border-radius: var(--radius-full);
   white-space: nowrap;
 }
 .lo-chip-success {
   background: var(--success-soft);
   color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
 }
 .lo-chip-warning {
   background: var(--warning-soft);
   color: var(--warning);
-  border-color: color-mix(in srgb, var(--warning) 35%, transparent);
 }
 .lo-chip-danger {
   background: var(--danger-soft);
   color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
 .lo-chip-progress {
   background: var(--progress-soft);
   color: var(--progress);
-  border-color: color-mix(in srgb, var(--progress) 35%, transparent);
 }
 .lo-chip-waiting {
   background: var(--waiting-soft);
   color: var(--waiting);
-  border-color: color-mix(in srgb, var(--waiting) 35%, transparent);
 }
 .lo-chip-neutral {
   background: var(--surface-sunken);
   color: var(--ink-muted);
-  border-color: var(--line);
 }
 
 /* Toast: luôn nằm trên thanh nút chính và bàn phím, không che việc kế tiếp (S52) */
@@ -644,15 +652,15 @@ body::before {
 .lo-input {
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--control-h);
-  padding: 0 var(--space-3);
+  min-height: 48px;
+  padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--ink);
   font-family: var(--font-sans);
   /* Dưới 16px Safari tự phóng to khi chạm, kể cả select */
-  font-size: 16px;
+  font-size: 17px;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -920,23 +928,21 @@ select.lo-input {
 /* Chip chọn thợ, chip giờ */
 .lo-toggle {
   min-height: var(--tap-min);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
+  padding: 0 var(--space-4);
+  border: 0;
   border-radius: var(--radius-full);
-  background: var(--surface-raised);
+  background: var(--surface-sunken);
   color: var(--ink);
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
 }
 .lo-toggle.is-on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .lo-toggle:disabled {
   background: var(--surface-sunken);
-  border-color: transparent;
   color: var(--ink-muted);
   cursor: default;
 }
@@ -994,14 +1000,7 @@ select.lo-input {
 .lo-day-screen {
   display: flex;
   flex-direction: column;
-  height: calc(
-    100dvh -
-    var(--control-h) -
-    1px -
-    env(safe-area-inset-top, 0px) -
-    var(--nav-h) -
-    env(safe-area-inset-bottom, 0px)
-  );
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--nav-h) - env(safe-area-inset-bottom, 0px));
   min-height: 520px;
 }
 main:has(.lo-day-screen) {
@@ -1029,7 +1028,6 @@ main:has(.lo-day-screen) {
     max-width: 640px;
     margin-inline: auto;
   }
-  .lo-appbar,
   .lo-actionbar {
     padding-inline: calc(var(--lo-side) + var(--space-4));
   }
@@ -1071,10 +1069,6 @@ main:has(.lo-day-screen) {
     background: #fff;
     color: #000;
   }
-  body::before {
-    display: none;
-  }
-  .lo-appbar,
   .lo-nav,
   .lo-actionbar,
   .lo-backdrop,

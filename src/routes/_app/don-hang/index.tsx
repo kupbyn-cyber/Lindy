@@ -181,7 +181,7 @@ function OrdersPage() {
       ) : null}
 
       {list.isError ? <Note tone="danger">{errorText(list.error)}</Note> : null}
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {list.isLoading ? <p className="body m-0 px-4 py-2 text-ink-muted">Đang tải…</p> : null}
         {list.data && list.data.items.length === 0 ? (
           <p className="body m-0 px-4 py-3 text-ink-muted">Không có đơn nào.</p>

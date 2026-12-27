@@ -87,7 +87,7 @@ export function ClosedDays() {
       {list.length === 0 ? <p className="body m-0 text-ink-muted">Chưa có ngày đóng cửa.</p> : null}
       <div className="flex flex-col">
         {list.map((g) => (
-          <div key={g.ids[0]} className="flex items-center gap-2 border-t border-line py-2">
+          <div key={g.ids[0]} className="lo-line flex items-center gap-2">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="body-strong">
                 {g.from === g.to ? formatIsoDate(g.from) : `${formatIsoDate(g.from)}–${formatIsoDate(g.to)}`}

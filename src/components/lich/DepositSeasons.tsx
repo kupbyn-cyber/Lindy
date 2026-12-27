@@ -105,7 +105,7 @@ export function DepositSeasons() {
       {d.seasons.length === 0 ? <p className="body m-0 text-ink-muted">Chưa có mùa cọc.</p> : null}
       <div className="flex flex-col">
         {d.seasons.map((s) => (
-          <div key={s.id} className="flex items-center gap-2 border-t border-line py-2">
+          <div key={s.id} className="lo-line flex items-center gap-2">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="body-strong">
                 {s.name} {s.isActive ? null : <StatusChip tone={LABEL_TONE.seasonOff}>Đã tắt</StatusChip>}

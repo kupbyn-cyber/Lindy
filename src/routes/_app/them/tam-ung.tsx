@@ -120,7 +120,7 @@ function Page() {
       {d && d.items.length === 0 ? (
         <p className="body m-0 px-4 text-ink-muted">Chưa có đề nghị nào.</p>
       ) : null}
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {d?.items.map((a) => (
           <button
             key={a.id}

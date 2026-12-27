@@ -44,7 +44,7 @@ function Page() {
   ]
 
   return (
-    <section className="flex flex-col gap-3 px-4 pt-1 pb-4">
+    <section className="flex flex-col gap-4 px-4 pb-4">
       <div className="flex flex-col gap-1">
         <ScreenHeader className="-mx-4" title="Chấm công" back={{ to: '/lich', label: 'Về lịch' }} />
         <p className="caption m-0 text-ink-muted">

@@ -108,8 +108,8 @@ function CustomersPage() {
       ) : null}
       {groups.map((g, gi) => (
         <section key={g.label ?? `g${gi}`}>
-          {g.label ? <h2 className="overline m-0 px-4 pt-3 pb-1 text-ink-muted">{g.label}</h2> : null}
-          <div className="border-t border-line">
+          {g.label ? <h2 className="heading m-0 px-5 pt-3 pb-1">{g.label}</h2> : null}
+          <div className="lo-group mx-4">
             {g.items.map((c) => (
               <Link key={c.id} to="/khach/$id" params={{ id: c.id }} className="lo-row lo-row-action">
                 <span className="lo-row-main">

@@ -78,7 +78,7 @@ function Page() {
   }
 
   return (
-    <section className="flex flex-col gap-3 px-4 pt-1 pb-4">
+    <section className="flex flex-col gap-4 px-4 pb-4">
       <div className="flex flex-col gap-1">
         <ScreenHeader className="-mx-4" title="Lương" back={{ to: '/them', label: 'Về Thêm' }} />
       </div>
@@ -156,7 +156,7 @@ function Page() {
                 </Button>
               ) : null}
               {error && !confirm ? <Note tone="danger">{error}</Note> : null}
-              <div className="-mx-4 border-t border-line">
+              <div className="lo-group">
                 {d.lines.map((l) => (
                   <button
                     key={l.userId}

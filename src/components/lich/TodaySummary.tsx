@@ -12,7 +12,7 @@ export function TodaySummary() {
   return (
     <section className="-mx-4 flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2 px-4">
-        <h2 className="overline m-0 text-ink-muted">
+        <h2 className="heading m-0 px-1">
           Lịch hôm nay
           {q.isLoading ? '' : ` · ${items.length} lịch${reported ? ` · ${reported} yêu cầu huỷ` : ''}`}
         </h2>

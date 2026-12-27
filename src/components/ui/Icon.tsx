@@ -6,6 +6,7 @@ export type IconName =
   | 'receipt'
   | 'calendar'
   | 'user'
+  | 'me'
   | 'more'
   | 'plus'
   | 'minus'
@@ -26,15 +27,23 @@ const ICONS: Record<IconName, ReactElement[]> = {
   home: [<path key="a" d="M4 10.5 12 4l8 6.5V20h-5v-5.5H9V20H4z" />],
   receipt: [
     <path key="a" d="M6.5 3.5h11v17l-2.75-1.8-2.75 1.8-2.75-1.8-2.75 1.8z" />,
-    <path key="b" d="M9.5 8.5h5M9.5 12h5" />,
+    <path key="b" className="lo-icon-cut" d="M9.5 8.5h5M9.5 12h5" />,
   ],
   calendar: [
     <rect key="a" x={4} y={5.5} width={16} height={14.5} rx={2} />,
-    <path key="b" d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />,
+    <path key="b" d="M8.5 3.5v4M15.5 3.5v4" />,
+    <path key="c" className="lo-icon-cut" d="M4 10h16" />,
   ],
   user: [
     <circle key="a" cx={12} cy={8.5} r={3.8} />,
     <path key="b" d="M4.5 20c1.3-3.7 4.1-5.6 7.5-5.6s6.2 1.9 7.5 5.6" />,
+  ],
+  me: [
+    <circle key="a" cx={12} cy={12} r={8.7} />,
+    <g key="b" className="lo-icon-cut">
+      <circle cx={12} cy={10} r={2.7} />
+      <path d="M6.8 18c1-2.4 2.9-3.6 5.2-3.6s4.2 1.2 5.2 3.6" />
+    </g>,
   ],
   more: DOTS,
   plus: [<path key="a" d="M12 5v14M5 12h14" />],

@@ -24,55 +24,47 @@ export { Icon, type IconName }
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' ')
 
-// ---------------------------------------------------------------- AppBar
-
-export function AppBar(props: { name?: string; branch?: string; right?: ReactNode; className?: string }) {
-  return (
-    <header className={cx('lo-appbar', props.className)}>
-      <span className="lo-appbar-brand wordmark">{props.name ?? 'LINDY OS'}</span>
-      {props.branch ? <span className="lo-appbar-branch caption">{props.branch}</span> : null}
-      {props.right ? (
-        <span className={cx('lo-appbar-right', !props.branch && 'ml-auto')}>{props.right}</span>
-      ) : null}
-    </header>
-  )
-}
-
 // ---------------------------------------------------------------- ScreenHeader
 
-/** Đầu màn một kiểu cho mọi màn: nút quay lại 44px (màn con), tiêu đề, nút biểu tượng bên phải. */
+/**
+ * Đầu màn (S80). Màn chính: chữ 34px, có thể kèm một dòng phụ. Màn con (có `back`): cao 52px, dính trên cùng khi cuộn.
+ */
 export function ScreenHeader(props: {
   title: ReactNode
+  sub?: ReactNode
   back?: { to: string; search?: Record<string, unknown>; label: string }
   actions?: ReactNode
   className?: string
 }) {
   const b = props.back
   return (
-    <div className={cx('lo-screen-head', b && 'has-back', props.className)}>
-      {b ? (
-        <Link
-          to={b.to}
-          search={b.search as never}
-          className="lo-icon-btn no-print"
-          aria-label={b.label}
-          title={b.label}
-        >
-          <Icon name="chevron-left" size={24} />
-        </Link>
-      ) : null}
-      <h1 className={cx('lo-screen-title', b ? 'heading' : 'screen-title')}>{props.title}</h1>
-      {props.actions ? <div className="lo-screen-actions">{props.actions}</div> : null}
-    </div>
+    <>
+      <div className={cx('lo-screen-head', b && 'has-back', props.className)}>
+        {b ? (
+          <Link
+            to={b.to}
+            search={b.search as never}
+            className="lo-icon-btn no-print"
+            aria-label={b.label}
+            title={b.label}
+          >
+            <Icon name="chevron-left" size={24} />
+          </Link>
+        ) : null}
+        <h1 className={cx('lo-screen-title', b ? 'heading' : 'screen-title')}>{props.title}</h1>
+        {props.actions ? <div className="lo-screen-actions">{props.actions}</div> : null}
+      </div>
+      {props.sub ? <p className={cx('lo-screen-sub caption', props.className)}>{props.sub}</p> : null}
+    </>
   )
 }
 
 // ---------------------------------------------------------------- Button
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** pill: nút trong dòng danh sách; soft: nền xám, không viền */
+  /** Nút trong dòng danh sách: không co lại khi tên dài */
   pill?: boolean
-  variant?: 'primary' | 'secondary' | 'soft' | 'quiet' | 'danger'
+  variant?: 'primary' | 'secondary' | 'quiet' | 'danger'
   block?: boolean
   loading?: boolean
   loadingText?: string
@@ -128,7 +120,7 @@ export function IconButton(
     >
       {children}
       {badge ? (
-        <span className="lo-nav-badge caption" aria-hidden="true">
+        <span className="lo-nav-badge" aria-hidden="true">
           {badge > 99 ? '99+' : badge}
         </span>
       ) : null}
@@ -239,7 +231,7 @@ export function Section(props: {
       {props.title || props.side ? (
         <div className="lo-section-head">
           <h2 className="heading m-0">{props.title}</h2>
-          {props.side ? <span className="body text-ink-muted">{props.side}</span> : null}
+          {props.side ? <span className="caption text-ink-muted">{props.side}</span> : null}
         </div>
       ) : null}
       <div className={cx('lo-group', props.tone && `lo-group-${props.tone}`)}>{props.children}</div>
@@ -270,14 +262,14 @@ export function Cell(props: {
     <>
       {props.lead ? <span className="lo-cell-lead amount">{props.lead}</span> : null}
       <span className="lo-cell-main">
-        <span className="lo-cell-title item">{props.title}</span>
+        <span className="lo-cell-title body">{props.title}</span>
         {props.sub ? (
-          <span className={cx('body', props.subTone ? `text-${props.subTone}` : 'text-ink-muted')}>
+          <span className={cx('caption', props.subTone ? `text-${props.subTone}` : 'text-ink-muted')}>
             {props.sub}
           </span>
         ) : null}
       </span>
-      {props.side ? <span className="lo-cell-side item">{props.side}</span> : null}
+      {props.side ? <span className="lo-cell-side body">{props.side}</span> : null}
       {go && !props.action ? (
         <Icon
           name="chevron-right"
@@ -320,7 +312,7 @@ export function Cell(props: {
 /** Chỉ trình bày: nhãn và tone do nơi gọi truyền, tone lấy từ ~/lib/status-tone. */
 export function StatusChip(props: { tone?: ChipTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cx('lo-chip', 'caption', `lo-chip-${props.tone ?? 'neutral'}`, props.className)}>
+    <span className={cx('lo-chip', 'small', `lo-chip-${props.tone ?? 'neutral'}`, props.className)}>
       {props.children}
     </span>
   )

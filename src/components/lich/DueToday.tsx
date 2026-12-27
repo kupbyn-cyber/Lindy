@@ -73,7 +73,7 @@ export function DueToday() {
                   ) : canOrder ? (
                     <Button
                       pill
-                      variant={k === 0 ? 'primary' : 'soft'}
+                      variant={k === 0 ? 'primary' : 'secondary'}
                       loading={busyId === i.id}
                       disabled={!!busyId && busyId !== i.id}
                       aria-label={`Lên đơn cho ${i.name}`}

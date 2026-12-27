@@ -52,7 +52,7 @@ for (const g of t.type.groups) {
     if (s.letterSpacing) rules.push(`letter-spacing: ${s.letterSpacing};`)
     // Tailwind cũng có lớp "overline" (gạch trên chữ) — tắt để giữ đúng kiểu chữ của bộ giao diện.
     if (s.name === 'overline') rules.push('text-decoration-line: none;')
-    if (['display-money', 'amount'].includes(s.name))
+    if (['hero-money', 'display-money', 'title2', 'amount'].includes(s.name))
       rules.push('font-variant-numeric: lining-nums tabular-nums;')
     typeClasses.push(`.${s.name} { ${rules.join(' ')} }`)
   }

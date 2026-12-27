@@ -1,10 +1,9 @@
-// Khung app sau đăng nhập (bước 0.14): AppBar, BottomNav 5 mục, chuông thông báo, cập nhật tức thời.
-import { useQuery } from '@tanstack/react-query'
+// Khung app sau đăng nhập (bước 0.14): thanh dưới 5 mục, cập nhật tức thời. Không có thanh trên (S80): tên quán và cơ sở
+// chỉ còn ở màn đăng nhập, chuông nằm ở hàng tiêu đề màn đầu.
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router'
-import { Bell } from 'lucide-react'
 import { useEffect } from 'react'
-import { AppBar, cx, Icon, type IconName } from '~/components/ui'
-import { api } from '~/lib/api'
+import { badgeText, useUnread } from '~/components/Bell'
+import { cx, Icon, type IconName } from '~/components/ui'
 import { useLiveEvents } from '~/lib/live'
 import { useBranch, useCan } from '~/lib/me'
 import { retryNetworkRead } from '~/lib/network'
@@ -22,18 +21,18 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-const NAV: { to: string; label: string; icon: IconName }[] = [
-  { to: '/', label: 'Tổng quan', icon: 'home' },
+/** Nhãn mục đầu và cuối theo vai (S75, S80): thợ là Hôm nay, Của tôi; Linh, Nhung là Tổng quan, Thêm */
+const nav = (manager: boolean): { to: string; label: string; icon: IconName }[] => [
+  { to: '/', label: manager ? 'Tổng quan' : 'Hôm nay', icon: 'home' },
   { to: '/don-hang', label: 'Đơn hàng', icon: 'receipt' },
   { to: '/lich', label: 'Lịch', icon: 'calendar' },
   { to: '/khach', label: 'Khách', icon: 'user' },
-  { to: '/them', label: 'Thêm', icon: 'more' },
+  manager ? { to: '/them', label: 'Thêm', icon: 'more' } : { to: '/them', label: 'Của tôi', icon: 'me' },
 ]
 
 function AppLayout() {
   const branch = useBranch()
-  // S75: thợ mở app là màn Hôm nay; Linh, Nhung là Tổng quan
-  const home = useCan()('revenue.read_branch') ? 'Tổng quan' : 'Hôm nay'
+  const manager = useCan()('revenue.read_branch')
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   // Không còn nút tròn "+ Tạo đơn" (S16): mọi đơn tạo từ lịch
   useLiveEvents(branch?.id ?? null)
@@ -41,31 +40,11 @@ function AppLayout() {
   useEffect(() => {
     void registerServiceWorker()
   }, [])
-  const unread = useQuery({
-    queryKey: ['notifications', 'unread'],
-    queryFn: () => api<{ count: number }>('/api/notifications/unread-count'),
-    refetchInterval: 60_000,
-  })
+  const unread = useUnread()
 
   return (
-    <div className="min-h-dvh">
-      <AppBar
-        branch={branch?.shortLabel}
-        right={
-          <Link
-            to="/thong-bao"
-            className="lo-icon-btn"
-            aria-label={`Thông báo${unread.data?.count ? `, ${unread.data.count} chưa đọc` : ''}`}
-          >
-            <Bell size={22} strokeWidth={1.7} aria-hidden="true" />
-            {unread.data?.count ? (
-              <span className="lo-nav-badge caption">
-                {unread.data.count > 99 ? '99+' : unread.data.count}
-              </span>
-            ) : null}
-          </Link>
-        }
-      />
+    <div className="lo-shell">
+      <div className="lo-statusbar" aria-hidden="true" />
       <main className="pb-[calc(var(--lo-bottom-offset)+var(--space-8))]">
         {branch ? (
           <Outlet />
@@ -76,7 +55,7 @@ function AppLayout() {
         )}
       </main>
       <nav className="lo-nav" aria-label="Điều hướng chính">
-        {NAV.map((it) => {
+        {nav(manager).map((it) => {
           const on = it.to === '/' ? pathname === '/' : pathname.startsWith(it.to)
           return (
             <Link
@@ -88,7 +67,12 @@ function AppLayout() {
               <span className="lo-nav-icon">
                 <Icon name={it.icon} size={24} />
               </span>
-              <span className="lo-nav-label nav-label">{it.to === '/' ? home : it.label}</span>
+              {it.to === '/' && unread ? (
+                <span className="lo-nav-badge" aria-hidden="true">
+                  {badgeText(unread)}
+                </span>
+              ) : null}
+              <span className="lo-nav-label nav-label">{it.label}</span>
             </Link>
           )
         })}

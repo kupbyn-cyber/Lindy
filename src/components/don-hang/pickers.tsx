@@ -120,7 +120,7 @@ export function ServiceChecklist(props: {
       {props.catalog && shown.length === 0 ? (
         <p className="body m-0 px-4 text-ink-muted">Không thấy dịch vụ nào. Dùng nút Khác để nhập tay.</p>
       ) : null}
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {q.trim() || !props.catalog ? null : (
           <button
             type="button"
@@ -271,7 +271,7 @@ export function ServicePicker(props: {
       {groups.map((g) =>
         g.items.length === 0 ? null : (
           <div key={g.name} className="-mx-4">
-            <h3 className="overline m-0 px-4 pb-1 text-ink-muted">{g.name}</h3>
+            <h3 className="heading m-0 px-5 pb-1">{g.name}</h3>
             {g.items.map((e) => {
               const on = picked.includes(e.key)
               return (

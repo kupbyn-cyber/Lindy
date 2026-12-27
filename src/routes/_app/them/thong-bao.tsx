@@ -173,7 +173,7 @@ function NotificationSettings() {
 
       <div className="flex flex-col gap-2">
         <p className="overline m-0 text-ink-muted">Nhóm thông báo nhận</p>
-        <div className="border-t border-line -mx-4">
+        <div className="lo-group">
           {prefs.data?.items.map((p) => (
             <label key={p.type} className="lo-row lo-row-action">
               <span className="body">{p.label}</span>
@@ -193,7 +193,7 @@ function NotificationSettings() {
         {devices.data?.items.length === 0 ? (
           <p className="body m-0 text-ink-muted">Chưa có máy nào.</p>
         ) : null}
-        <div className="border-t border-line -mx-4">
+        <div className="lo-group">
           {devices.data?.items.map((d) => (
             <div key={d.id} className="lo-row">
               <span className="lo-row-main">

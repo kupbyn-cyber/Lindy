@@ -607,7 +607,7 @@ export function WeekList(props: {
               )}
             </div>
             {shown.length ? (
-              <div className="border-t border-line">
+              <div className="lo-group mx-4">
                 {shown.map((it) => (
                   <WeekRow key={it.id} it={it} />
                 ))}
@@ -665,7 +665,7 @@ export function AppointmentRows(props: { items: ListItem[]; showDate?: boolean; 
     return <p className="body px-4 py-3 text-ink-muted">{props.empty ?? 'Không có lịch.'}</p>
   }
   return (
-    <div className="border-t border-line">
+    <div className="lo-group mx-4">
       {props.items.map((it) => (
         <Link key={it.id} to="/lich/$id" params={{ id: it.id }} className="lo-row lo-row-action">
           {/* Vạch màu trạng thái, cùng màu ô lịch ở màn Ngày, Tuần (S31) */}
@@ -713,7 +713,7 @@ export function GroupedList(props: { items: ListItem[]; from: string; to: string
     <div className="flex flex-col gap-4">
       {withItems.map((d) => (
         <section key={d}>
-          <h2 className="overline m-0 px-4 pb-1 text-ink-muted">
+          <h2 className="heading m-0 px-5 pb-1">
             {weekdayLong(d)} {formatIsoDate(d)}
           </h2>
           <AppointmentRows items={props.items.filter((it) => it.date === d)} />

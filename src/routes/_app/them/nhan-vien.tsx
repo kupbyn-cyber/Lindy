@@ -61,7 +61,7 @@ function Page() {
   const set = (next: PeopleData) => qc.setQueryData(['people'], next)
 
   return (
-    <section className="flex flex-col gap-3 px-4 pt-1 pb-4">
+    <section className="flex flex-col gap-4 px-4 pb-4">
       <div className="flex flex-col gap-1">
         <ScreenHeader className="-mx-4" title="Nhân viên" back={{ to: '/them', label: 'Về Thêm' }} />
         <p className="caption m-0 text-ink-muted">
@@ -73,7 +73,7 @@ function Page() {
       {d ? (
         <>
           <StartMonth d={d} onSaved={set} />
-          <div className="-mx-4 border-t border-line">
+          <div className="lo-group">
             {d.people.map((p) => (
               <button
                 key={p.userId}
@@ -282,7 +282,7 @@ function PersonSheet(props: {
   return (
     <Sheet open title={p.name} onClose={props.onClose}>
       <section className="flex flex-col gap-2">
-        <h3 className="overline m-0 text-ink-muted">Hồ sơ</h3>
+        <h3 className="heading m-0 px-1">Hồ sơ</h3>
         {edit ? (
           <>
             <div className="grid grid-cols-2 gap-2">
@@ -334,7 +334,7 @@ function PersonSheet(props: {
       </section>
 
       <section className="flex flex-col gap-1 border-t border-line pt-3">
-        <h3 className="overline m-0 text-ink-muted">Chính sách lương theo tháng</h3>
+        <h3 className="heading m-0 px-1">Chính sách lương theo tháng</h3>
         {p.policies.length === 0 ? (
           <p className="body m-0 text-ink-muted">Chưa có chính sách lương.</p>
         ) : null}

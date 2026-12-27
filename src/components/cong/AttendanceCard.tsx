@@ -163,7 +163,7 @@ export function AttendanceCard(props: { due?: boolean }) {
               {missing.length > 1 ? ` · còn ${missing.length - 1} ngày khác` : ''}
             </span>
           </span>
-          <Button variant="soft" pill onClick={() => setDeclare(true)}>
+          <Button pill onClick={() => setDeclare(true)}>
             Khai bù
           </Button>
         </div>

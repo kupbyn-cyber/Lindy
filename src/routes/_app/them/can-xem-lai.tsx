@@ -73,7 +73,7 @@ function Page() {
       {q.data && q.data.items.length === 0 ? (
         <p className="body m-0 px-4 text-ink-muted">Không còn việc nào cần xem lại.</p>
       ) : null}
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {q.data?.items.map((i) => (
           <Row key={`${i.kind}-${i.id}`} i={i} />
         ))}
@@ -109,7 +109,7 @@ function Row(props: { i: ReviewItem }) {
     </>
   )
   return (
-    <div className="flex flex-col gap-1 border-b border-line bg-surface-raised px-4 py-2">
+    <div className="lo-line flex flex-col gap-1">
       <div className="flex items-start justify-between gap-2">
         <span className="flex flex-wrap items-center gap-1">
           {i.link.to === 'order' && i.link.id ? (

@@ -97,12 +97,12 @@ export function MyMonthView(props: { month: string; onMonth: (m: string) => void
       </Button>
       {mine.length ? (
         <section className="flex flex-col">
-          <h2 className="overline m-0 text-ink-muted">Đơn nghỉ</h2>
+          <h2 className="heading m-0 px-1">Đơn nghỉ</h2>
           <LeaveList items={mine} />
         </section>
       ) : null}
       <section className="flex flex-col">
-        <h2 className="overline m-0 text-ink-muted">Từng ngày</h2>
+        <h2 className="heading m-0 px-1">Từng ngày</h2>
         <div className="flex flex-col">
           {days.map((x) => (
             <DayRow key={x.date} d={x} today={d.today} lockedUntil={d.lockedUntil} />
@@ -152,7 +152,7 @@ function DayRow(props: { d: DayView; today: string; lockedUntil: string | null }
   const label = `${weekdayShort(d.date)} ${formatIsoDate(d.date).slice(0, 5)}`
   const meta = dayMeta(d).filter(Boolean).join(' · ')
   return (
-    <div className="flex items-center gap-2 border-t border-line py-2">
+    <div className="lo-line flex items-center gap-2">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="body">
           {label}
@@ -240,7 +240,7 @@ export function DayBoardView(props: { date?: string; onDate: (d: string) => void
         </Button>
       ) : null}
       {error ? <Note tone="danger">{error}</Note> : null}
-      <div className="-mx-4 border-t border-line">
+      <div className="lo-group">
         {d.people.map((p) => (
           <button
             key={p.userId}
@@ -275,7 +275,7 @@ export function DayBoardView(props: { date?: string; onDate: (d: string) => void
       </div>
       {d.pendingLeaves.length ? (
         <section className="flex flex-col">
-          <h2 className="overline m-0 text-ink-muted">Đơn nghỉ chờ duyệt</h2>
+          <h2 className="heading m-0 px-1">Đơn nghỉ chờ duyệt</h2>
           <LeaveList items={d.pendingLeaves} showName />
         </section>
       ) : null}

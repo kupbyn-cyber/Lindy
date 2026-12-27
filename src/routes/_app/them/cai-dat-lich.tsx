@@ -109,15 +109,15 @@ function Page() {
         </Button>
       </form>
       <section className="flex flex-col gap-2 border-t border-line pt-3">
-        <h2 className="overline m-0 text-ink-muted">Chip dịch vụ</h2>
+        <h2 className="heading m-0 px-1">Chip dịch vụ</h2>
         <ServiceChipsEditor chips={s.data?.serviceChips} />
       </section>
       <section className="flex flex-col gap-2 border-t border-line pt-3">
-        <h2 className="overline m-0 text-ink-muted">Mùa cọc Tết</h2>
+        <h2 className="heading m-0 px-1">Mùa cọc Tết</h2>
         <DepositSeasons />
       </section>
       <section className="flex flex-col gap-2 border-t border-line pt-3 pb-4">
-        <h2 className="overline m-0 text-ink-muted">Ngày quán đóng cửa</h2>
+        <h2 className="heading m-0 px-1">Ngày quán đóng cửa</h2>
         <ClosedDays />
       </section>
     </section>

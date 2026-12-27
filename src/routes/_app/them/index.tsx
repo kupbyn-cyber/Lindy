@@ -40,8 +40,8 @@ function Group(props: { title: string; items: Item[] }) {
   if (items.length === 0) return null
   return (
     <section>
-      <h2 className="overline m-0 px-4 pt-4 pb-1 text-ink-muted">{props.title}</h2>
-      <div className="border-t border-line">
+      <h2 className="heading m-0 px-5 pt-4 pb-1">{props.title}</h2>
+      <div className="lo-group mx-4">
         {items.map((i) => (
           <Row key={i.to} {...i} />
         ))}

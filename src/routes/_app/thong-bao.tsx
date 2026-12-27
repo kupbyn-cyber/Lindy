@@ -57,7 +57,7 @@ function NotificationsPage() {
       {!list.isLoading && items.length === 0 ? (
         <p className="body px-4 text-ink-muted">Chưa có thông báo.</p>
       ) : null}
-      <div className="border-t border-line">
+      <div className="lo-group mx-4">
         {items.map((n) => (
           <button
             key={n.id}

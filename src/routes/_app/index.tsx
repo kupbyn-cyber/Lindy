@@ -145,7 +145,7 @@ function Overview() {
       {d?.deposits &&
       (d.deposits.held || d.deposits.pending || d.deposits.forfeited || d.deposits.received) ? (
         <section className="flex flex-col gap-1">
-          <h2 className="overline m-0 text-ink-muted">Cọc Tết</h2>
+          <h2 className="heading m-0 px-1">Cọc Tết</h2>
           <div className="lo-card flex flex-col gap-1">
             <DepLine label="Cọc đang giữ (chưa phải doanh thu)" value={d.deposits.held} />
             {d.deposits.pending ? <DepLine label="Cọc chờ xác nhận" value={d.deposits.pending} /> : null}
@@ -162,7 +162,7 @@ function Overview() {
 
       {d?.revenue && d.byStaff.length > 0 ? (
         <section className="flex flex-col gap-1">
-          <h2 className="overline m-0 text-ink-muted">Doanh thu thợ tháng {month}</h2>
+          <h2 className="heading m-0 px-1">Doanh thu thợ tháng {month}</h2>
           <div className="lo-card grid grid-cols-2 gap-x-4 gap-y-1">
             {d.byStaff.map((s) => (
               <div key={s.userId} className="flex items-baseline justify-between gap-2">
@@ -412,7 +412,7 @@ function RevenueChart(props: { series: HomeBlock['series']; mine: boolean }) {
   return (
     <section className="lo-card flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="overline m-0 text-ink-muted">
+        <h2 className="heading m-0 px-1">
           {props.mine ? 'Doanh thu của bạn 30 ngày' : 'Doanh thu 30 ngày'}
         </h2>
         <span className="caption text-ink-muted">Tổng {formatVND(total)}</span>
@@ -619,7 +619,7 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: b
     const shown = open ? rows : rows.slice(0, ATTENTION_ROWS)
     return (
       <section className="lo-card flex flex-col p-0!">
-        <h2 className="overline m-0 px-4 pt-3 pb-1 text-ink-muted">
+        <h2 className="heading m-0 px-5 pt-3 pb-1">
           Cần xử lý{rows.length ? ` · ${rows.length} việc` : ''}
         </h2>
         {rows.length === 0 ? (

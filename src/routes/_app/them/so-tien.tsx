@@ -79,7 +79,7 @@ function Page() {
 function Card(props: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1">
-      <h2 className="overline m-0 px-4 text-ink-muted">{props.title}</h2>
+      <h2 className="heading m-0 px-5">{props.title}</h2>
       <div className="mx-4 lo-card flex flex-col gap-1">{props.children}</div>
     </section>
   )
@@ -379,7 +379,7 @@ function EntryList(props: { b: Book }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="overline m-0 px-4 text-ink-muted">Tiền vào, tiền ra</h2>
+      <h2 className="heading m-0 px-5">Tiền vào, tiền ra</h2>
       <div className="flex flex-col gap-2 px-4">
         <SegmentedControl
           ariaLabel="Khoảng ngày"
@@ -442,7 +442,7 @@ function EntryList(props: { b: Book }) {
       {[...days.entries()].map(([date, items]) => (
         <div key={date} className="flex flex-col">
           <h3 className="label m-0 px-4 pb-1 text-ink-muted">{formatIsoDate(date)}</h3>
-          <div className="border-t border-line">
+          <div className="lo-group mx-4">
             {items.map((i) => (
               <EntryRow
                 key={i.id}

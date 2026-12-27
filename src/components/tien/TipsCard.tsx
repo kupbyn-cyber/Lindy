@@ -39,7 +39,7 @@ export function TipsCard() {
 
   return (
     <section className="flex flex-col gap-1">
-      <h2 className="overline m-0 px-4 text-ink-muted">Tip giữ hộ chờ trả thợ</h2>
+      <h2 className="heading m-0 px-5">Tip giữ hộ chờ trả thợ</h2>
       <div className="mx-4 lo-card flex flex-col gap-2">
         {q.data.holding.map((h) => (
           <div key={h.staffUserId} className="flex items-center justify-between gap-2">

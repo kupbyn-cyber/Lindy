@@ -112,8 +112,8 @@ function CustomerPage() {
       ) : null}
 
       <section>
-        <h2 className="overline m-0 px-4 pb-1 text-ink-muted">Lịch sử đơn</h2>
-        <div className="border-t border-line">
+        <h2 className="heading m-0 px-5 pb-1">Lịch sử đơn</h2>
+        <div className="lo-group mx-4">
           {c.orders.length === 0 ? (
             <p className="body m-0 px-4 py-3 text-ink-muted">Chưa có đơn nào.</p>
           ) : null}
@@ -142,8 +142,8 @@ function CustomerPage() {
 
       {c.legacy.length > 0 ? (
         <section>
-          <h2 className="overline m-0 px-4 pb-1 text-ink-muted">Nhập từ Google Sheets</h2>
-          <div className="border-t border-line">
+          <h2 className="heading m-0 px-5 pb-1">Nhập từ Google Sheets</h2>
+          <div className="lo-group mx-4">
             {c.legacy.map((x, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lịch sử chỉ đọc
               <div key={i} className="lo-row">
@@ -182,7 +182,7 @@ function CustomerPage() {
               const after = (x.afterJson ?? {}) as { name?: string; phone?: string | null }
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: lịch sử chỉ đọc, không đổi thứ tự
-                <div key={i} className="border-b border-line px-4 py-2">
+                <div key={i} className="lo-line">
                   <div className="flex justify-between gap-2">
                     <span className="body-strong">{x.action === 'created' ? 'Tạo hồ sơ' : 'Sửa hồ sơ'}</span>
                     <span className="caption text-ink-muted">{formatDateTimeShort(x.occurredAt)}</span>
