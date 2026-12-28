@@ -86,7 +86,7 @@ Tối thiểu. Chỉ mờ dần hoặc trượt ngắn 120–160ms khi mở shee
 ## Logo và biểu tượng app
 
 - Logo quán đang được làm mới. Trong lúc chờ, chỗ đặt logo dùng chữ “LINDY OS” kiểu `wordmark`; không vẽ lại logo cũ.
-- Biểu tượng ngoài màn hình chính: chữ L trắng trên nền mận (nhóm Brand, `lindy-os-app-icon.svg`), tên dưới biểu tượng là “LINDY OS”. Thay bằng logo mới khi có.
+- Biểu tượng ngoài màn hình chính: chữ L trắng trên nền đen (nhóm Brand, `lindy-os-app-icon.svg`), tên dưới biểu tượng là “LINDY OS”. Thay bằng logo mới khi có.
 
 ## Ảnh
 

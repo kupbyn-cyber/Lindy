@@ -17,8 +17,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body,
       tag: typeof data.tag === 'string' ? data.tag : undefined,
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      icon: '/icons/icon-192.png?v=2',
+      badge: '/icons/icon-192.png?v=2',
       data: { url: data.url },
     }),
   )

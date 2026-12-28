@@ -364,3 +364,9 @@ Lý do: thang chữ của S80 đúng số mặc định của Apple, nhưng trê
 | Mã | Quyết định |
 |---|---|
 | S83 | **Màn đăng nhập chỉ có chữ:** LINDY OS hai dòng cỡ 64px, hai ô SĐT và Mật khẩu gộp một khối trắng, có nút hiện mật khẩu. "Dùng email" (S50) nằm dưới nút Đăng nhập. Cuối màn ghi "Quên mật khẩu thì nhắn Linh đặt lại", thay câu nhắc đăng nhập lại ở app đã ghim. Đang gõ trên điện thoại thì phần tên thu lại một dòng nhỏ để thấy đủ hai ô và nút. Cách đăng nhập, chống dò không đổi. |
+
+## S84 — Biểu tượng app, file sao lưu (anh Đức duyệt 28/12/2026)
+
+| Mã | Quyết định |
+|---|---|
+| S84 | **Biểu tượng app nền đen chữ L trắng**, thay nền mận, cho khớp bộ đen trắng (S51). Đường dẫn icon thêm `?v=2` để trình duyệt không dùng bản cũ; đổi hình lần sau thì tăng số này. **File sao lưu không kèm mã xác thực đã băm của trạm in** (S65), migration 0040. Khôi phục từ file sao lưu thì trạm in phải kết nối lại. |

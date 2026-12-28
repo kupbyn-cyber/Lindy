@@ -10,7 +10,7 @@
 - Sáng/tối tự đổi theo cài đặt iPhone.
 - Trạng thái tiền: xanh (đã thu đủ), cam (thu một phần), đỏ (chưa thu), luôn kèm chữ.
 - Thanh điều hướng dưới 5 mục, biểu tượng nét mảnh kèm chữ; nút tròn “+ Tạo đơn” ở góc phải dưới.
-- Biểu tượng app: chữ L trắng trên nền mận (tạm, chờ logo mới).
+- Biểu tượng app: chữ L trắng trên nền đen (tạm, chờ logo mới).
 
 ## Trong `design-system/`
 

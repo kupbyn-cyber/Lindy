@@ -29,6 +29,11 @@ describe('5.6 — sao lưu, khôi phục (PRD 19)', () => {
       expect(e).toBeInstanceOf(AppError)
       expect((e as AppError).status).toBe(403)
     }
+    // Có trạm in thì file sao lưu vẫn không được kèm mã xác thực của trạm (S84)
+    await owner`
+      insert into print_stations (branch_id, name, token_hash, created_by)
+      values (${htk()}, 'Trạm thử sao lưu', ${'ab'.repeat(32)}, ${seed().users.linh!.id})
+      on conflict (token_hash) do nothing`
     const { filename, json } = await backupDump(S.linh!.auth, htk())
     const dump = JSON.parse(json) as BackupDump
     expect(filename).toMatch(/^lindy-sao-luu-\d{4}-\d{2}-\d{2}\.json$/)
@@ -43,6 +48,8 @@ describe('5.6 — sao lưu, khôi phục (PRD 19)', () => {
       expect(dump.tables[t]).toBeUndefined()
     const text = JSON.stringify(dump)
     for (const secret of ['password_hash', 'token_hash', 'p256dh']) expect(text).not.toContain(secret)
+    expect(text).not.toContain('ab'.repeat(32))
+    expect(dump.tables.print_stations?.some((p) => p.name === 'Trạm thử sao lưu')).toBe(true)
     expect(dump.tables.orders?.length).toBe(dump.summary.counts.orders)
     const [a] = await owner<{ n: number }[]>`
       select count(*)::int as n from audit_logs where action = 'backup.downloaded' and actor_user_id = ${seed().users.linh!.id}`

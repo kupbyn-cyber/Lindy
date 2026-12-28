@@ -2,6 +2,7 @@
 // trigger (session_replication_role = replica, cần quyền superuser của PostgreSQL local), nạp từng bảng, đặt lại bộ đếm,
 // rồi so với tóm tắt trong bản sao lưu (số dòng từng bảng, số dư từng tài khoản, doanh thu từng tháng). Xoá DB tạm khi xong.
 // Chỉ dùng PostgreSQL local; không bao giờ chạy vào DB thật.
+import { randomBytes } from 'node:crypto'
 import postgres from 'postgres'
 import type { BackupDump } from '../../src/server/export/backup'
 import { migrateUp, readMigrations } from '../../src/server/ops/migrations'
@@ -59,7 +60,11 @@ export async function restoreCheck(
         )
         for (const t of names) {
           if (!IDENT.test(t) || !tables.includes(t)) continue
-          const data = dump.tables[t]!
+          // File sao lưu không có mã xác thực của trạm in (S84): đặt mã ngẫu nhiên, trạm in kết nối lại sau khi khôi phục
+          const data =
+            t === 'print_stations'
+              ? dump.tables[t]!.map((r) => ({ ...r, token_hash: randomBytes(32).toString('hex') }))
+              : dump.tables[t]!
           if (data.length === 0) continue
           const override = identity.some((i) => i.table === t) ? 'overriding system value' : ''
           await tx.unsafe(
