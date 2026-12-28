@@ -358,3 +358,9 @@ Lý do: thang chữ của S80 đúng số mặc định của Apple, nhưng trê
 | Mã | Quyết định |
 |---|---|
 | S82 | **Hạ thang chữ một nấc theo bảng Medium của Apple:** 28 · 26 · 20 · 16 · 14 · 12, thanh dưới giữ 11; ô nhập 16px để Safari không tự phóng to. **Khoảng cách theo bội số của 4:** chữ bắt đầu ở 16px ngoài khối và 32px trong khối, nút cuối hàng tiêu đề thẳng mép khối, dòng một hàng chữ cao 48px, thẻ đệm 12px, tiêu đề nhóm cách khối 8px, hai nút cạnh nhau cách 12px; phân đoạn cao 40px, vùng chạm vẫn 44px. **Chuông chỉ hiện chấm đỏ** khi có tin chưa đọc, bỏ số ở thanh dưới. **Lịch Ngày:** ô cao vừa (từ 40px) hiện tên ở dòng đầu, giờ rồi dịch vụ ở dòng hai; nhãn giờ nằm sát giờ hiện tại thì ẩn. Thay S80 phần thang chữ và S65 phần thứ tự chữ của ô cao vừa. |
+
+## S83 — Màn đăng nhập (anh Đức chọn hướng B ngày 28/12/2026)
+
+| Mã | Quyết định |
+|---|---|
+| S83 | **Màn đăng nhập chỉ có chữ:** LINDY OS hai dòng cỡ 64px, hai ô SĐT và Mật khẩu gộp một khối trắng, có nút hiện mật khẩu. "Dùng email" (S50) nằm dưới nút Đăng nhập. Cuối màn ghi "Quên mật khẩu thì nhắn Linh đặt lại", thay câu nhắc đăng nhập lại ở app đã ghim. Đang gõ trên điện thoại thì phần tên thu lại một dòng nhỏ để thấy đủ hai ô và nút. Cách đăng nhập, chống dò không đổi. |

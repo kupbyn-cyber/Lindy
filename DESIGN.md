@@ -51,6 +51,11 @@ typography:
     fontSize: 20px
     fontWeight: 600
     lineHeight: 24px
+  wordmark-lg:
+    fontFamily: Cormorant Garamond
+    fontSize: 64px
+    fontWeight: 600
+    lineHeight: 56px
   hero-money:
     fontFamily: Be Vietnam Pro
     fontSize: 28px

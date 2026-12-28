@@ -1133,3 +1133,77 @@ main:has(.lo-day-screen) {
     max-height: none;
   }
 }
+
+/* Đăng nhập (S83): tên thương hiệu lớn, hai ô gộp một khối */
+.lo-login {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 24rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(min(10dvh, 96px) + env(safe-area-inset-top, 0px)) var(--space-4)
+    calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+.lo-login-brand {
+  margin: 0 0 56px;
+}
+.lo-login-brand > span {
+  display: block;
+}
+.lo-login-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 0 var(--space-4);
+}
+.lo-login-row + .lo-login-row {
+  border-top: 1px solid var(--line);
+  margin-left: var(--space-4);
+  padding-left: 0;
+}
+.lo-login-row > label {
+  flex: none;
+  width: 76px;
+}
+.lo-login-row > input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* Máy tự điền mật khẩu: bỏ nền vàng, xanh của trình duyệt */
+.lo-login-row > input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: inset 0 0 0 100px var(--surface-raised);
+}
+.lo-login-row > .lo-icon-btn {
+  margin-right: -10px;
+  color: var(--ink-muted);
+}
+.lo-login .lo-group:has(input:focus) {
+  box-shadow: var(--focus-ring);
+}
+/* Đang gõ trên điện thoại: thu phần tên lại để thấy đủ hai ô và nút phía trên bàn phím. Tính cả lúc chạm nút trong form
+   để nút không nhảy chỗ giữa chừng cú chạm. */
+@media (hover: none) and (pointer: coarse) {
+  .lo-login:has(form:focus-within) {
+    padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+  }
+  .lo-login:has(form:focus-within) .lo-login-brand {
+    margin-bottom: var(--space-4);
+    font-size: 20px;
+    line-height: 24px;
+    letter-spacing: 0.06em;
+  }
+  .lo-login:has(form:focus-within) .lo-login-brand > span {
+    display: inline;
+  }
+}

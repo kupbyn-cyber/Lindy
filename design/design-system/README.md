@@ -90,7 +90,7 @@ Tối thiểu. Chỉ mờ dần hoặc trượt ngắn 120–160ms khi mở shee
 
 ## Ảnh
 
-Gần như không dùng ảnh: không ảnh minh hoạ, không ảnh nền. Màn đăng nhập cũng chỉ có chữ.
+Gần như không dùng ảnh: không ảnh minh hoạ, không ảnh nền. Màn đăng nhập cũng chỉ có chữ: LINDY OS cỡ lớn `wordmark-lg` (S83).
 
 ## Dùng trong app
 

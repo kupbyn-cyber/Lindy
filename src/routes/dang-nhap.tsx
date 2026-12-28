@@ -1,7 +1,8 @@
-// UI01 — Đăng nhập. Chỉ có chữ, không ảnh (design README).
+// UI01 — Đăng nhập. Chỉ có chữ, không ảnh: tên thương hiệu lớn, hai ô gộp một khối (S83).
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { Button, Note, TextField } from '~/components/ui'
+import { Eye, EyeOff } from 'lucide-react'
+import { type FormEvent, useRef, useState } from 'react'
+import { Button, IconButton, Note } from '~/components/ui'
 import { ApiError, api } from '~/lib/api'
 import { retryNetworkRead } from '~/lib/network'
 import { safeNext } from '~/lib/safe-next'
@@ -36,9 +37,8 @@ function LoginPage() {
   // Mở bàn phím số vì đa số đăng nhập bằng SĐT; bàn phím số không gõ được email nên có lối đổi (S50)
   const [useEmail, setUseEmail] = useState(false)
   const idRef = useRef<HTMLInputElement>(null)
-  // App ghim đã đăng nhập trong app thì không cần câu nhắc
-  const [standalone, setStandalone] = useState(true)
-  useEffect(() => setStandalone(window.matchMedia('(display-mode: standalone)').matches), [])
+  const [showPassword, setShowPassword] = useState(false)
+  const Eyes = showPassword ? EyeOff : Eye
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -61,26 +61,62 @@ function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 pt-[env(safe-area-inset-top)]">
-      <div>
-        <p className="wordmark m-0">LINDY OS</p>
-        <h1 className="screen-title mt-2 mb-0">Đăng nhập</h1>
-      </div>
-      <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
-        <TextField
-          ref={idRef}
-          label={useEmail ? 'Email' : 'SĐT'}
-          name="username"
-          autoComplete="username"
-          inputMode={useEmail ? 'email' : 'tel'}
-          autoCapitalize="none"
-          value={identifier}
-          onChange={(e) => setIdentifier(e.target.value)}
-          required
-        />
+    <main className="lo-login">
+      <p className="lo-login-brand wordmark-lg">
+        <span>LINDY</span> <span>OS</span>
+      </p>
+      <h1 className="screen-title mt-0 mb-3">Đăng nhập</h1>
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <div className="lo-group">
+          <div className="lo-login-row">
+            <label className="label" htmlFor="login-id">
+              {useEmail ? 'Email' : 'SĐT'}
+            </label>
+            <input
+              ref={idRef}
+              id="login-id"
+              className="input-text"
+              name="username"
+              autoComplete="username"
+              inputMode={useEmail ? 'email' : 'tel'}
+              autoCapitalize="none"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              required
+            />
+          </div>
+          <div className="lo-login-row">
+            <label className="label" htmlFor="login-password">
+              Mật khẩu
+            </label>
+            <input
+              id="login-password"
+              className="input-text"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <IconButton
+              label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              onClick={() => setShowPassword((x) => !x)}
+            >
+              <Eyes size={24} strokeWidth={1.7} aria-hidden="true" />
+            </IconButton>
+          </div>
+        </div>
+        {error ? <Note tone="danger">{error}</Note> : null}
+        <Button type="submit" variant="primary" block loading={busy} loadingText="Đang đăng nhập…">
+          Đăng nhập
+        </Button>
         <button
           type="button"
-          className="caption lo-tap-text lo-link -mt-2 self-start"
+          className="caption lo-link self-start"
           onClick={() => {
             setUseEmail((x) => !x)
             setTimeout(() => idRef.current?.focus())
@@ -88,23 +124,8 @@ function LoginPage() {
         >
           {useEmail ? 'Dùng SĐT' : 'Dùng email'}
         </button>
-        <TextField
-          label="Mật khẩu"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        {error ? <Note tone="danger">{error}</Note> : null}
-        <Button type="submit" variant="primary" block loading={busy} loadingText="Đang đăng nhập…">
-          Đăng nhập
-        </Button>
       </form>
-      {standalone ? null : (
-        <p className="caption text-ink-muted">App đã ghim ra màn hình chính cần đăng nhập lại một lần.</p>
-      )}
+      <p className="caption mt-auto mb-0 pt-6 text-ink-muted">Quên mật khẩu thì nhắn Linh đặt lại.</p>
     </main>
   )
 }
