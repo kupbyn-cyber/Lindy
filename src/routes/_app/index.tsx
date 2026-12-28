@@ -18,10 +18,37 @@ import { api } from '~/lib/api'
 import { CASH_CLOSE_ENABLED } from '~/lib/features'
 import { useCan } from '~/lib/me'
 import { formatVND } from '~/lib/money'
-import { formatIsoDate, formatYearMonth, weekdayLong } from '~/lib/time'
+import { formatIsoDate, formatYearMonth, toLocalDate, weekdayLong } from '~/lib/time'
 import type { HomeBlock, HomeFigures, homeSummary, overview } from '~/server/reports/service'
 
 export const Route = createFileRoute('/_app/')({
+  loader: ({ context }) => {
+    if (typeof window === 'undefined') return
+    const qc = context.queryClient
+    const perms = context.me.branches[0]?.perms ?? []
+    const today = toLocalDate(new Date())
+    void qc.prefetchQuery({ queryKey: ['orders', 'home'], queryFn: () => api<Summary>('/api/home') })
+    void qc.prefetchQuery({
+      queryKey: ['orders', 'overview', 'month'],
+      queryFn: () => api<Data>('/api/overview?period=month'),
+    })
+    void qc.prefetchQuery({
+      queryKey: ['appointments', 'list', { from: today, to: today, filter: 'active' }],
+      queryFn: () => api(`/api/appointments?from=${today}&to=${today}&filter=active`),
+    })
+    if (perms.includes('appointments.manage_all')) {
+      void qc.prefetchQuery({
+        queryKey: ['appointments', 'attention'],
+        queryFn: () => api('/api/appointments/attention'),
+      })
+    }
+    if (perms.includes('attendance.own')) {
+      void qc.prefetchQuery({
+        queryKey: ['attendance', 'today'],
+        queryFn: () => api('/api/attendance?view=today'),
+      })
+    }
+  },
   head: () => ({ meta: [{ title: 'Tổng quan · LINDY OS' }] }),
   component: Overview,
 })
@@ -46,6 +73,9 @@ function Overview() {
   const d = q.data
   // S44: người xem số toàn quán chuyển được sang số của chính mình
   const both = can('revenue.read_branch')
+  const canManageBooking = can('appointments.manage_all')
+  // Gọi song song ngay lúc mở màn để tránh waterfall chờ overview xong mới tải việc của lịch
+  useAttention(canManageBooking)
   const due = useCheckOutDue()
   const needsCheckIn = useNeedsCheckIn()
   const [view, setView] = useState<HomeFigures['scope']>('branch')
@@ -490,7 +520,7 @@ const ATTENTION_ROWS = 4
 function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: boolean }) {
   const { d } = props
   const a = d.attention
-  const appt = useAttention()
+  const appt = useAttention(props.canManageBooking)
   const [open, setOpen] = useState(false)
   // Loại việc của lịch đang mở danh sách tại chỗ (chế độ mở sẵn)
   const [group, setGroup] = useState<string | null>(null)

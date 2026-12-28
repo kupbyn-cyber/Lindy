@@ -134,6 +134,20 @@ describe('withUser [0.10]', () => {
     const rows = await owner`select 1 from audit_logs where action = 'test.rollback'`
     expect(rows.length).toBe(0)
   })
+  it('set_config role đặt đúng app_user trong giao dịch và trả về lindy_app sau commit/rollback', async () => {
+    const { users } = seed()
+    const inside = await withUser(users.trang!.id, async (tx) => {
+      const [r] = await tx<{ who: string; uid: string }[]>`
+        select current_user as who, app.uid()::text as uid`
+      return r!
+    })
+    expect(inside.who).toBe('app_user')
+    expect(inside.uid).toBe(users.trang!.id)
+    const [afterCommit] = await raw<{ who: string; uid: string | null }[]>`
+      select current_user as who, nullif(current_setting('app.user_id', true), '') as uid`
+    expect(afterCommit!.who).toBe('lindy_app')
+    expect(afterCommit!.uid).toBeNull()
+  })
 })
 
 describe('S17 — chặn xoá nhầm DB thật [P15]', () => {

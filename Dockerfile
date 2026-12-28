@@ -36,4 +36,4 @@ USER node
 EXPOSE 3000
 # Chuẩn bị DB (role, migration, dữ liệu nền) rồi mới bật server. Lỗi thì container dừng,
 # Vibe Host giữ bản đang chạy và lỗi hiện trong nhật ký triển khai.
-ENTRYPOINT ["/bin/sh", "-c", "node release.mjs && exec node .output/server/index.mjs"]
+ENTRYPOINT ["/bin/sh", "-c", "node release.mjs && exec env LINDY_RELEASE_DONE=1 node .output/server/index.mjs"]

@@ -1,0 +1,18 @@
+# Phản biện độc lập kế hoạch tối ưu tốc độ tải trang
+
+Agent kiểm định độc lập đã rà soát toàn bộ kế hoạch đối chiếu mã nguồn, migration SQL, test bảo mật và đặc thù iOS Safari / Vibe Host Starter. Toàn bộ các điểm CRITICAL/HIGH/MEDIUM/LOW đã được xử lý trực tiếp trong bản kế hoạch và code triển khai:
+
+| Mức | Vấn đề phát hiện | Cách đã xử lý |
+|---|---|---|
+| **CRITICAL** | Prefetch `/don-hang/$id`, `/lich/$id`, `/khach/$id` làm cháy quota `[P38]` (60 hồ sơ/10 phút) và tải SĐT chưa che `[P34]` khi người dùng chỉ lướt/chạm nhẹ. | Chỉ prefetch 4 màn danh sách/tổng quan; đặt `preload: false` trên 3 route `$id`. |
+| **CRITICAL** | Bọc `PhotoSheet` trong `React.lazy` làm gãy `input.click()` đồng bộ trên iOS Safari khi mở camera. | Giữ `<input type="file">` đồng bộ, chỉ dynamic `import('~/lib/photo-frame')` bên trong `onFile()`. |
+| **CRITICAL** | `headers.ts` ép `Cache-Control: no-store` trên mọi `/api/*` làm `ETag`/`304` vô dụng; bỏ qua kiểm tra `purged_at` làm ảnh vào ca đã xoá sau 35 ngày vẫn hiện từ cache. | Cho phép `private, no-cache` riêng cho `/api/attachments/` và `/api/attendance/photo/`; `checkCheckInPhoto` kiểm `purged_at is not null` trước khi trả `304`. |
+| **CRITICAL** | `LINDY_RELEASE_DONE=1` bỏ qua `prepareDatabase()` sẽ làm lộ biến DB admin trong `process.env` và khiến `/api/health` mất `hasAccounts`/`dbUrlFrom`. | Khi `LINDY_RELEASE_DONE=1`, vẫn rút biến admin, xoá `INITIAL_OWNER_PASSWORD`, suy ra `DATABASE_URL` cho `lindy_app` và truy vấn nhẹ `exists(select 1 from users)`. |
+| **CRITICAL** | `ensureQueryData(['me'])` cache `null` gây vòng lặp đăng nhập 60 giây, retry lồng 3×3=9 lần, và rò cache giữa 2 người dùng trên cùng máy. | Đặt `retry: false`, xoá `['me']` khi trả `null`, gọi `qc.clear()` lúc đăng nhập/đăng xuất và xoá `['me']` khi đổi mật khẩu. |
+| **HIGH** | `Response.json()` không đặt `Content-Length` → `CompressionStream` nén cả JSON nhỏ và làm trễ flush SSR stream. | Dùng `node:zlib` level 4, buffer đo byte thực cho JSON (bỏ qua `< 1KB`), `Z_SYNC_FLUSH` cho HTML stream, giữ nhiều `Set-Cookie`, append `Vary`, weaken `ETag`. |
+| **HIGH** | Double refetch giữa `visibilitychange` và `refetchOnWindowFocus`; `online` bị chặn bởi `hiddenAt`; thu hẹp SSE `money` làm hỏng cập nhật `Đã thu`/`Còn nợ`. | Tách `onOnline` khỏi `onVisible`, `onVisible` chỉ `refreshAll()` khi `!healthy`, giữ nguyên `money` SSE invalidate `['orders']`. |
+| **HIGH** | Rủi ro fan-out & nhầm `revenue_date`/`service_date` trong `totals()`; `monthProfit()` loại trừ `carry_in` khác `gross_pay`. | Pre-aggregate `payments`/`order_refunds` theo `o.id`, giữ tách biệt 2 cột ngày hoàn, giữ nguyên công thức `monthProfit`. |
+| **HIGH** | `pg_trgm` có thể thiếu trên hosting Postgres; thiếu `attendance_photos` trong 0041; `staff_policy_versions` không có `attendance.approve`. | Bỏ `pg_trgm`; bổ sung `attendance_photos_read`; đối chiếu từng policy gốc và kiểm chứng bằng `tests/security/rls-nhanh-mo-rong.test.ts`. |
+| **HIGH** | `oauth-http.ts` còn gọi Google Fonts; thiếu `unicode-range` sẽ hỏng dấu tiếng Việt. | Cập nhật cả `oauth-http.ts`, giữ đúng `unicode-range` từng subset, subset `Cormorant Garamond` còn `"LINDY OS "` (1.6 KB). |
+| **HIGH** | Service Worker `fetch` handler tăng cold-boot trên iOS Safari và dễ cache lỗi 502. | Không thêm `fetch` handler vào `sw.js`, dùng HTTP `Cache-Control: immutable` cho `/assets/**` và `/fonts/**`. |
+| **MEDIUM** | `postgres.js` đã tách kết nối `listen()` khỏi pool; `json_build_object` không tự camelCase; thiếu `id` trong `INCLUDE` của index. | Giữ pool `max: 10`; viết explicit camelCase JSON keys; thêm `INCLUDE (id, ...)`; bỏ `content-visibility: auto` trên `.lo-row`. |

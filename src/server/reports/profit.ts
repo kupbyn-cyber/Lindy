@@ -20,11 +20,25 @@ const EXCLUDED: Record<string, string> = {
   adjustment: 'Bút toán điều chỉnh',
 }
 
+export type PayrollViewRow = {
+  userId: string
+  locked: boolean
+  baseSalary: string
+  attendanceAdjustment: string
+  commission: string
+  kpiBonus: string
+  bonus: string
+  deduction: string
+  grossPay: string
+  advances: string
+}
+
 export async function monthProfit(
   tx: Tx,
   branchId: string,
   ym: string,
   revenue: { net: number; forfeited: number },
+  prefetched?: { startMonth: string | null; rows: PayrollViewRow[]; today: string },
 ) {
   const { first, last } = monthRange(ym)
   const expenses = await tx<{ kind: 'operating' | 'staff'; name: string; amount: string }[]>`
@@ -40,20 +54,39 @@ export async function monthProfit(
     where branch_id = ${branchId} and business_date between ${first}::date and ${last}::date
       and entry_type = any(${Object.keys(EXCLUDED)}::text[])
     group by entry_type`
-  const [s] = await tx<{ startMonth: string | null }[]>`
-    select start_month::text from payroll_settings where branch_id = ${branchId}`
+  const startMonth = prefetched
+    ? prefetched.startMonth
+    : (
+        await tx<{ startMonth: string | null }[]>`
+          select start_month::text from payroll_settings where branch_id = ${branchId}`
+      )[0]?.startMonth
   let payroll: { amount: number; fromApp: boolean; locked: boolean } = {
     amount: 0,
     fromApp: false,
     locked: false,
   }
-  if (s?.startMonth && first >= s.startMonth) {
+  if (startMonth && first >= startMonth) {
     // Chi phí lương = lương phải trả trước khi trừ phần tạm ứng vượt lương tháng trước (đó là khoản nợ, không phải chi phí)
-    const [p] = await tx<{ cost: string; locked: boolean }[]>`
-      select coalesce(sum(base_salary + attendance_adjustment + commission + kpi_bonus + bonus - deduction), 0) as cost,
-             bool_or(locked) as locked
-      from app.payroll_view(${branchId}, ${first}::date)`
-    payroll = { amount: n(p?.cost), fromApp: true, locked: !!p?.locked }
+    if (prefetched) {
+      const cost = prefetched.rows.reduce(
+        (sum, r) =>
+          sum +
+          n(r.baseSalary) +
+          n(r.attendanceAdjustment) +
+          n(r.commission) +
+          n(r.kpiBonus) +
+          n(r.bonus) -
+          n(r.deduction),
+        0,
+      )
+      payroll = { amount: cost, fromApp: true, locked: prefetched.rows.some((r) => r.locked) }
+    } else {
+      const [p] = await tx<{ cost: string; locked: boolean }[]>`
+        select coalesce(sum(base_salary + attendance_adjustment + commission + kpi_bonus + bonus - deduction), 0) as cost,
+               bool_or(locked) as locked
+        from app.payroll_view(${branchId}, ${first}::date)`
+      payroll = { amount: n(p?.cost), fromApp: true, locked: !!p?.locked }
+    }
   }
   const operating = expenses
     .filter((e) => e.kind === 'operating')
@@ -66,11 +99,13 @@ export async function monthProfit(
     const label = EXCLUDED[o.type]!
     excluded.set(label, (excluded.get(label) ?? 0) + n(o.amount))
   }
-  const [t] = await tx<{ today: string }[]>`select app.branch_today(${branchId})::text as today`
+  const today = prefetched
+    ? prefetched.today
+    : (await tx<{ today: string }[]>`select app.branch_today(${branchId})::text as today`)[0]!.today
   return {
     month: ym,
     /** Tháng chưa hết: doanh thu, chi tính đến hôm nay; lương tính cả tháng (tạm tính) [P80] */
-    partial: last >= t!.today,
+    partial: last >= today,
     revenue: revenue.net,
     forfeited: revenue.forfeited,
     operating,

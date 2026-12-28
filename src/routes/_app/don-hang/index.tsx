@@ -12,12 +12,13 @@ import {
   SegmentedControl,
   StatusChip,
 } from '~/components/ui'
-import { errorText } from '~/lib/api'
+import { api, errorText } from '~/lib/api'
 import {
   ORDER_FILTERS,
   ORDER_STATUS_LABEL,
   ORDER_STATUS_TONE,
   type OrderFilterValue,
+  type OrderList,
   type OrderListItem,
   PAYMENT_LABEL,
   PAYMENT_TONE,
@@ -34,6 +35,20 @@ export const Route = createFileRoute('/_app/don-hang/')({
     loc: ORDER_FILTERS.some((f) => f.value === s.loc) ? (s.loc as OrderFilterValue) : undefined,
     xl: s.xl === true || s.xl === 'true' ? true : undefined,
   }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps }) => {
+    if (typeof window === 'undefined') return
+    const today = toLocalDate(new Date())
+    const params = deps.xl
+      ? { from: today, to: today, filter: 'all' as OrderFilterValue, review: true }
+      : { from: deps.d ?? today, to: deps.d ?? today, filter: deps.loc ?? 'all', q: undefined }
+    const qs = new URLSearchParams({ from: params.from, to: params.to, filter: params.filter })
+    if (params.review) qs.set('review', '1')
+    void context.queryClient.prefetchQuery({
+      queryKey: ['orders', 'list', params],
+      queryFn: () => api<OrderList>(`/api/orders?${qs.toString()}`),
+    })
+  },
   head: () => ({ meta: [{ title: 'Đơn hàng · LINDY OS' }] }),
   component: OrdersPage,
 })
@@ -165,7 +180,19 @@ function OrdersPage() {
         </div>
       ) : null}
       <div className="lo-group mx-4">
-        {list.isLoading ? <p className="body m-0 px-4 py-2 text-ink-muted">Đang tải…</p> : null}
+        {list.isLoading ? (
+          <div aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="lo-row">
+                <span className="lo-row-main flex flex-col gap-1.5">
+                  <span className="h-4 w-36 rounded bg-surface-sunken" />
+                  <span className="h-3.5 w-48 rounded bg-surface-sunken" />
+                </span>
+                <span className="h-4 w-20 rounded bg-surface-sunken" />
+              </div>
+            ))}
+          </div>
+        ) : null}
         {list.data && list.data.items.length === 0 ? (
           <p className="body m-0 px-4 py-3 text-ink-muted">Không có đơn nào.</p>
         ) : null}

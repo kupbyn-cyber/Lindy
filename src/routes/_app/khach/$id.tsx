@@ -24,6 +24,7 @@ import { formatDateTimeShort, formatIsoDate } from '~/lib/time'
 import type { getCustomer } from '~/server/customers/service'
 
 export const Route = createFileRoute('/_app/khach/$id')({
+  preload: false, // Tránh đếm quota xem hồ sơ [P38] và tải SĐT đầy đủ [P34] khi chưa mở hồ sơ
   head: () => ({ meta: [{ title: 'Khách · LINDY OS' }] }),
   component: CustomerPage,
 })

@@ -379,22 +379,29 @@ export type MonthSheet = Awaited<ReturnType<typeof monthSheet>>
 // ---------------------------------------------------------------- Cần xử lý (Tổng quan)
 
 /**
- * Nhung, Linh: số ngày công chưa duyệt trước hôm nay (từ tháng bắt đầu tính lương; chưa chọn tháng thì chỉ đếm ngày
- * đã vào ca mà chưa duyệt) và số đơn nghỉ chờ duyệt.
+ * Nhung, Linh: số ngày công chưa duyệt trước hôm nay (từ sau tháng đã khoá lương; chưa chọn tháng thì chỉ đếm ngày
+ * đã vào ca mà chưa duyệt) và số đơn nghỉ chờ duyệt. Đếm trực tiếp trong SQL thay vì tải toàn bộ bảng công về JS.
  */
 export async function attendanceAttention(tx: Tx, auth: Auth, branchId: string) {
   if (!hasPerm(auth, branchId, 'attendance.approve')) return { pendingDays: 0, leavesPending: 0 }
-  const [s] = await tx<{ startMonth: string | null; today: string; leaves: string }[]>`
+  const [s] = await tx<
+    { startMonth: string | null; lockedUntil: string | null; today: string; leaves: string }[]
+  >`
     select (select start_month::text from payroll_settings where branch_id = ${branchId}) as start_month,
+           app.payroll_locked_until(${branchId})::text as locked_until,
            app.branch_today(${branchId})::text as today,
            (select count(*) from leave_requests where branch_id = ${branchId} and status = 'requested') as leaves`
   const yesterday = addDays(s!.today, -1)
   let pendingDays = 0
   if (s!.startMonth) {
-    if (s!.startMonth <= yesterday)
-      pendingDays = (await grid(tx, branchId, s!.startMonth, yesterday)).filter(
-        (r) => r.status === 'pending',
-      ).length
+    const effectiveFrom =
+      s!.lockedUntil && s!.lockedUntil >= s!.startMonth ? addDays(s!.lockedUntil, 1) : s!.startMonth
+    if (effectiveFrom <= yesterday) {
+      const [c] = await tx<{ n: number }[]>`
+        select count(*)::int as n from app.attendance_grid(${branchId}, ${effectiveFrom}::date, ${yesterday}::date)
+        where status = 'pending'`
+      pendingDays = c?.n ?? 0
+    }
   } else {
     const [c] = await tx<{ n: string }[]>`
       select count(*) as n from attendance_days

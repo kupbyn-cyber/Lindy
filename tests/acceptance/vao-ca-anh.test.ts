@@ -6,7 +6,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { addDays, monthRange, toLocalDate } from '../../src/lib/time'
 import { addClosedDays, removeClosedDay } from '../../src/server/attendance/closed-days'
 import { createLeave } from '../../src/server/attendance/leave'
-import { checkInWithPhoto, getCheckInPhoto, purgeOldCheckInPhotos } from '../../src/server/attendance/photo'
+import {
+  checkCheckInPhoto,
+  checkInWithPhoto,
+  getCheckInPhoto,
+  purgeOldCheckInPhotos,
+} from '../../src/server/attendance/photo'
 import { checkIn, dayBoard, decideDay, myMonth, myToday } from '../../src/server/attendance/service'
 import { closeSql, withUser } from '../../src/server/db/client'
 import { backupDump, resetBackupLimit } from '../../src/server/export/backup'
@@ -274,6 +279,11 @@ describe('S61 — ảnh tự xoá sau 35 ngày', () => {
     const e = await err(getCheckInPhoto(auth('mai'), ids[d36]!))
     expect(e.status).toBe(404)
     expect(e.message).toMatch(/35 ngày/)
+    // Kể cả khi client gửi If-None-Match (revalidation), checkCheckInPhoto vẫn phải báo 404 đã xoá sau 35 ngày.
+    const eMeta = await err(checkCheckInPhoto(auth('mai'), ids[d36]!))
+    expect(eMeta.status).toBe(404)
+    expect(eMeta.message).toMatch(/35 ngày/)
+    await expect(checkCheckInPhoto(auth('mai'), ids[d35]!)).resolves.toBeUndefined()
     const m = await myMonth(auth('mai'), { branchId: cs, month: d36.slice(0, 7) })
     expect(m.days.find((x) => x.date === d36)).toMatchObject({
       status: 'worked',

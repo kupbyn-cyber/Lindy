@@ -2,7 +2,7 @@
 // Nút hiện theo quyền; server vẫn kiểm lại. Nhãn "vượt khoảng", "nhập tay", "giảm chờ duyệt" để Nhung xem khi xác nhận [P28].
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 import {
   Button,
   ConfirmDialog,
@@ -34,7 +34,8 @@ import type { PrintJobView } from '~/server/print/service'
 import { Attachments } from '../tien/Attachments'
 import { PhotoSheet, type PhotoSheetHandle } from './PhotoSheet'
 import { CAUSE_LABEL, OUTCOME_LABEL, TicketSheet } from './TicketSheet'
-import { TransferQr } from './TransferQr'
+
+const TransferQr = lazy(() => import('./TransferQr').then((m) => ({ default: m.TransferQr })))
 
 type Dialog =
   | null
@@ -882,7 +883,18 @@ export function OrderView(props: {
               />
             </div>
             <MoneyInput label="Số tiền" value={amount} onValueChange={setAmount} />
-            {method === 'transfer' ? <TransferQr order={d} amount={amount} /> : null}
+            {method === 'transfer' ? (
+              <Suspense
+                fallback={
+                  <div
+                    className="h-[208px] rounded-[var(--radius-md)] bg-surface-sunken"
+                    aria-hidden="true"
+                  />
+                }
+              >
+                <TransferQr order={d} amount={amount} />
+              </Suspense>
+            ) : null}
           </>
         ) : null}
         {error ? <Note tone="danger">{error}</Note> : null}

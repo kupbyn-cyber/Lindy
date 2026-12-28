@@ -2,7 +2,7 @@
 // bằng tài khoản quản trị local, giống user lindy_db trên hosting.
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { appUrlFrom, runRelease } from '../../src/server/ops/release'
+import { appUrlFrom, prepareDatabase, releaseStatus, runRelease } from '../../src/server/ops/release'
 
 const ADMIN = process.env.PG_ADMIN_URL
 const DB = 'lindy_release_test'
@@ -92,5 +92,43 @@ run('runRelease', () => {
     await expect(runRelease({ adminUrl, appPassword: 'ngan', log: () => {} })).rejects.toThrow(
       'LINDY_APP_PASSWORD',
     )
+  })
+
+  it('LINDY_RELEASE_DONE=1 bỏ qua runRelease nhưng vẫn rút bí mật admin và cập nhật hasAccounts', async () => {
+    const g = globalThis as unknown as { __lindyRelease?: unknown }
+    const savedState = g.__lindyRelease
+    const savedEnv = {
+      DATABASE_ADMIN_URL: process.env.DATABASE_ADMIN_URL,
+      DATABASE_URL: process.env.DATABASE_URL,
+      INITIAL_OWNER_PASSWORD: process.env.INITIAL_OWNER_PASSWORD,
+      LINDY_APP_PASSWORD: process.env.LINDY_APP_PASSWORD,
+      LINDY_RELEASE_DONE: process.env.LINDY_RELEASE_DONE,
+    }
+    const { closeSql } = await import('../../src/server/db/client')
+    try {
+      await closeSql()
+      g.__lindyRelease = { promise: null, done: false, problem: null, hasAccounts: null, admin: undefined }
+      process.env.DATABASE_ADMIN_URL = adminUrl
+      delete process.env.DATABASE_URL
+      process.env.INITIAL_OWNER_PASSWORD = 'Mat-khau-tam-2027'
+      process.env.LINDY_APP_PASSWORD = appPassword
+      process.env.LINDY_RELEASE_DONE = '1'
+      await prepareDatabase(true)
+      expect(process.env.DATABASE_ADMIN_URL).toBeUndefined()
+      expect(process.env.INITIAL_OWNER_PASSWORD).toBeUndefined()
+      expect(process.env.LINDY_RELEASE_DONE).toBeUndefined()
+      expect(process.env.DATABASE_URL).toBe(appUrlFrom(adminUrl, appPassword))
+      const st = releaseStatus()
+      expect(st.ready).toBe(true)
+      expect(st.hasAccounts).toBe(true)
+      expect(st.dbUrlFrom).toBe('DATABASE_ADMIN_URL')
+    } finally {
+      await closeSql()
+      g.__lindyRelease = savedState
+      for (const [k, v] of Object.entries(savedEnv)) {
+        if (v === undefined) delete process.env[k]
+        else process.env[k] = v
+      }
+    }
   })
 })

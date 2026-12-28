@@ -18,6 +18,14 @@ export default defineConfig({
     }),
     viteReact(),
     // Cố định máy chủ Node: dựng bằng Bun (Dockerfile) thì Nitro tự chọn preset "bun", chạy bằng Node sẽ sập.
-    nitro({ preset: 'node-server' }),
+    nitro({
+      preset: 'node-server',
+      compressPublicAssets: { gzip: true, brotli: true },
+      routeRules: {
+        '/assets/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+        '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+        '/sw.js': { headers: { 'cache-control': 'no-cache' } },
+      },
+    }),
   ],
 })

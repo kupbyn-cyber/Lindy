@@ -5,15 +5,18 @@ import { useEffect } from 'react'
 import { cx, Icon, type IconName } from '~/components/ui'
 import { useLiveEvents } from '~/lib/live'
 import { useBranch, useCan } from '~/lib/me'
-import { retryNetworkRead } from '~/lib/network'
+import { ME_QUERY_KEY, meQueryOptions } from '~/lib/me-query'
 import { registerServiceWorker } from '~/lib/push-client'
 import { useKeyboardInset } from '~/lib/use-keyboard-inset'
-import { getMeFn } from '~/server/me'
 
 export const Route = createFileRoute('/_app')({
-  beforeLoad: async () => {
-    const me = await retryNetworkRead(() => getMeFn())
-    if (!me) throw redirect({ to: '/dang-nhap' })
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions)
+    if (!me) {
+      // Không giữ null trong cache: sau khi đăng nhập SPA redirect vào '/' sẽ đọc lại ngay.
+      context.queryClient.removeQueries({ queryKey: ME_QUERY_KEY })
+      throw redirect({ to: '/dang-nhap' })
+    }
     if (me.mustChangePassword) throw redirect({ to: '/doi-mat-khau' })
     return { me }
   },

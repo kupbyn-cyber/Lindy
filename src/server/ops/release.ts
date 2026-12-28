@@ -310,6 +310,20 @@ export function prepareDatabase(production: boolean): Promise<void> {
         'LINDY_APP_PASSWORD sai dạng (24–128 ký tự chữ, số, - và _).',
       )
     }
+    // Container entrypoint đã chạy xong node release.mjs → bỏ qua vòng admin thứ hai, chỉ rút bí mật & kiểm tra nhẹ.
+    if (env('LINDY_RELEASE_DONE') === '1') {
+      if (!process.env.DATABASE_URL) process.env.DATABASE_URL = appUrlFrom(adminUrl, appPassword)
+      state.admin = { url: '', source: admin.source }
+      delete process.env.INITIAL_OWNER_PASSWORD
+      delete process.env.LINDY_RELEASE_DONE
+      const { withWorker } = await import('../db/client')
+      const [u] = await withWorker((tx) => tx<{ has: boolean }[]>`select exists(select 1 from users) as has`)
+      state.done = true
+      state.problem = null
+      state.hasAccounts = !!u?.has
+      defaultLog('Bỏ qua chạy lại release.mjs. App chạy bằng role lindy_app.')
+      return
+    }
     const res = await runRelease({
       adminUrl,
       appPassword,

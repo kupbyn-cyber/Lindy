@@ -3,7 +3,7 @@
 // Vào ca mở màn chụp ảnh có giờ (S59): có ảnh thì tự duyệt Đi làm.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button, ConfirmDialog, cx, Note, StatusChip, useToast } from '~/components/ui'
 import { api, errorText } from '~/lib/api'
 import { useBookingSettings } from '~/lib/appointments'
@@ -12,8 +12,9 @@ import { useCan } from '~/lib/me'
 import { LABEL_TONE } from '~/lib/status-tone'
 import { formatIsoDate, hhmmToMinutes, minutesOfDay, toLocalTime, weekdayShort } from '~/lib/time'
 import type { MyToday } from '~/server/attendance/service'
-import { CheckInCamera } from './CheckInCamera'
 import { DeclareOutSheet } from './DeclareOutSheet'
+
+const CheckInCamera = lazy(() => import('./CheckInCamera').then((m) => ({ default: m.CheckInCamera })))
 
 function useMyToday() {
   const allowed = useCan()('attendance.own')
@@ -177,7 +178,11 @@ export function AttendanceCard(props: { due?: boolean }) {
         />
       ) : null}
       {error && !confirmOut ? <Note tone="danger">{error}</Note> : null}
-      {camera ? <CheckInCamera onDone={checkedIn} onClose={() => setCamera(false)} /> : null}
+      {camera ? (
+        <Suspense fallback={null}>
+          <CheckInCamera onDone={checkedIn} onClose={() => setCamera(false)} />
+        </Suspense>
+      ) : null}
       <ConfirmDialog
         open={confirmOut}
         title="Ra ca bây giờ?"

@@ -40,7 +40,7 @@ function escapeHtml(value: string) {
  * POST (về redirect_uri của Claude/ChatGPT) [phản biện L1]. Cho phép font của design system.
  */
 export const OAUTH_PAGE_CSP =
-  "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'"
+  "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 
 const PAGE_HEADERS: Record<string, string> = {
   'content-type': 'text/html; charset=utf-8',
@@ -54,6 +54,10 @@ const PAGE_HEADERS: Record<string, string> = {
 
 // Màu theo src/styles/tokens.css (sáng mặc định, tối theo máy)
 const PAGE_STYLE = `
+  @font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/be-vietnam-pro-400-vietnamese.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+  @font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/be-vietnam-pro-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/be-vietnam-pro-600-vietnamese.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+  @font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/be-vietnam-pro-600-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
   :root{color-scheme:light dark;--surface:#f6f6f7;--raised:#fff;--line:#d9d9dd;--ink:#111113;--muted:#5e5e65;
         --accent:#111113;--on-accent:#fff;--warning:#9c4a00;--warning-soft:#fcebda}
   @media (prefers-color-scheme:dark){:root{--surface:#0b0b0c;--raised:#161618;--line:#2c2c30;--ink:#f3f3f5;
@@ -80,7 +84,6 @@ function htmlPage(title: string, body: string, status = 200): Response {
   return new Response(
     '<!doctype html><html lang="vi"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">' +
       `<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}</style></head>` +
       `<body><main>${body}</main></body></html>`,
     { status, headers: PAGE_HEADERS },
