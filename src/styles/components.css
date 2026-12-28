@@ -80,15 +80,15 @@ body {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Tiêu đề màn (S80), hai loại, mỗi loại một vị trí ở mọi màn: màn chính chữ 34px; màn con cao 52px, dính trên cùng khi
-   cuộn, có nút quay lại. Chữ bắt đầu ở 20px, thẳng với tiêu đề nhóm. */
+/* Tiêu đề màn (S80), hai loại, mỗi loại một vị trí ở mọi màn: màn chính chữ 28px; màn con cao 52px, dính trên cùng khi
+   cuộn, có nút quay lại. Chữ bắt đầu ở 16px, thẳng với tiêu đề nhóm và mép khối (S82). */
 .lo-screen-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-1);
-  min-height: 57px;
+  min-height: 52px;
   box-sizing: border-box;
-  padding: 14px var(--space-2) 0 20px;
+  padding: var(--space-1) var(--space-4) 0;
 }
 .lo-screen-head.has-back {
   position: sticky;
@@ -96,7 +96,8 @@ body {
   z-index: 10;
   align-items: center;
   min-height: 52px;
-  padding: 0 var(--space-2) 0 6px;
+  /* Hình mũi tên nằm giữa nút 44px: lùi 10px để nét thẳng mép 16px */
+  padding: 0 var(--space-4) 0 6px;
   background: var(--surface);
 }
 .lo-screen-title {
@@ -112,7 +113,7 @@ body {
   overflow: hidden;
 }
 .lo-screen-sub {
-  padding: 2px 20px 0;
+  padding: 0 var(--space-4);
   color: var(--ink-muted);
 }
 .lo-screen-actions {
@@ -120,6 +121,10 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+/* Nút biểu tượng không nền ở cuối hàng: nét của biểu tượng thẳng mép khối bên dưới */
+.lo-screen-actions:has(> .lo-icon-btn:last-child:not(.lo-icon-btn-primary)) {
+  margin-right: -10px;
 }
 
 /* BottomNav: nền đặc mặc định, kính khi máy hỗ trợ */
@@ -189,22 +194,6 @@ body {
 .lo-nav-item.is-active .lo-nav-label {
   font-weight: 600;
 }
-.lo-nav-badge {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + 6px);
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: var(--radius-full);
-  background: var(--cal-now);
-  color: var(--on-cal-now);
-  font-size: 11px;
-  line-height: 16px;
-  text-align: center;
-  box-sizing: border-box;
-}
-
 /* Button */
 .lo-btn {
   position: relative;
@@ -311,18 +300,13 @@ body {
   background-image: var(--accent-fill);
   color: var(--on-accent);
 }
-.lo-icon-btn .lo-nav-badge {
-  top: 6px;
-  left: auto;
-  right: 4px;
-}
 
-/* SegmentedControl: nền xám, mục chọn nền trắng (S80); màu đen để dành cho nút chính. Mục cao 40px, vùng chạm phủ hết 44px */
+/* SegmentedControl: nền xám, mục chọn nền trắng (S80); màu đen để dành cho nút chính. Thanh cao 40px, vùng chạm mỗi mục vẫn 44px */
 .lo-seg {
   display: flex;
   max-width: 100%;
   padding: 2px;
-  min-height: var(--control-h);
+  min-height: 40px;
   box-sizing: border-box;
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
@@ -332,7 +316,7 @@ body {
   /* Nhãn dài hơn được rộng hơn, đủ chữ cả khi có số đếm */
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: 10px;
@@ -345,7 +329,7 @@ body {
 .lo-seg-item::after {
   content: "";
   position: absolute;
-  inset: -2px 0;
+  inset: -4px 0;
 }
 @media (max-width: 389px) {
   .lo-seg-item {
@@ -388,7 +372,7 @@ body {
 .lo-card {
   background: var(--surface-raised);
   border-radius: var(--radius-lg);
-  padding: 14px var(--space-4);
+  padding: var(--space-3) var(--space-4);
   color: var(--ink);
 }
 .lo-overline {
@@ -404,8 +388,8 @@ body {
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-  min-height: 52px;
-  padding: 9px var(--space-4);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
   background: var(--surface-raised);
   border: 0;
   color: var(--ink);
@@ -434,7 +418,7 @@ body {
 .lo-row-main {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 .lo-row-title,
@@ -469,10 +453,10 @@ body {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 0 var(--space-1) 7px;
+  padding: 0 0 var(--space-2);
 }
 .lo-section-foot {
-  padding: 7px var(--space-1) 0;
+  padding: var(--space-2) 0 0;
   color: var(--ink-muted);
 }
 .lo-group {
@@ -501,12 +485,12 @@ body {
 .lo-cell-body {
   flex: 1;
   min-width: 0;
-  min-height: 52px;
+  min-height: 48px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 9px var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border: 0;
   background: none;
   color: inherit;
@@ -522,14 +506,14 @@ body {
 }
 .lo-cell-lead {
   flex: none;
-  width: 52px;
+  width: 48px;
 }
 .lo-cell-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 .lo-cell-title {
   overflow-wrap: anywhere;
@@ -546,13 +530,13 @@ body {
 }
 .lo-cell-action {
   flex: none;
-  padding-right: 14px;
+  padding-right: var(--space-4);
 }
 
 /* Dòng tự do trong khối (nhiều phần tử bên trong), cùng đường kẻ với .lo-row */
 .lo-line {
   position: relative;
-  padding: 10px var(--space-4);
+  padding: var(--space-2) var(--space-4);
 }
 .lo-line::before {
   content: "";
@@ -577,7 +561,7 @@ body {
 .lo-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-full);
   white-space: nowrap;
 }
@@ -649,7 +633,7 @@ body {
 .lo-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .lo-field-label {
@@ -664,19 +648,19 @@ body {
   box-sizing: border-box;
   width: 100%;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--ink);
   font-family: var(--font-sans);
   /* Dưới 16px Safari tự phóng to khi chạm, kể cả select */
-  font-size: 17px;
+  font-size: 16px;
   -webkit-appearance: none;
   appearance: none;
 }
 textarea.lo-input {
-  padding: 10px var(--space-3);
+  padding: var(--space-2) var(--space-3);
   min-height: 72px;
   resize: vertical;
 }
@@ -730,7 +714,7 @@ select.lo-input {
   padding: 0;
   border: 0;
   opacity: 0;
-  font-size: 17px;
+  font-size: 16px;
   cursor: pointer;
 }
 .lo-date-cover::-webkit-calendar-picker-indicator {
@@ -792,7 +776,7 @@ select.lo-input {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 14px var(--space-2) 0 20px;
+  padding: var(--space-4) var(--space-2) 0 var(--space-4);
 }
 .lo-sheet-head::before {
   content: "";
@@ -817,7 +801,7 @@ select.lo-input {
 }
 .lo-sheet-foot {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   background: var(--surface);
 }
@@ -886,8 +870,8 @@ select.lo-input {
   bottom: max(calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)), var(--kb));
   z-index: 12;
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   background: var(--surface-raised);
   border-top: 1px solid var(--line);
 }
@@ -978,7 +962,7 @@ select.lo-input {
 }
 .lo-chips {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   overflow-x: auto;
   scrollbar-width: none;
 }

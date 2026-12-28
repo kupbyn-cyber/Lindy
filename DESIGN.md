@@ -53,67 +53,67 @@ typography:
     lineHeight: 24px
   hero-money:
     fontFamily: Be Vietnam Pro
-    fontSize: 34px
+    fontSize: 28px
     fontWeight: 700
-    lineHeight: 41px
+    lineHeight: 34px
   display-money:
+    fontFamily: Be Vietnam Pro
+    fontSize: 26px
+    fontWeight: 700
+    lineHeight: 32px
+  title2:
+    fontFamily: Be Vietnam Pro
+    fontSize: 20px
+    fontWeight: 700
+    lineHeight: 26px
+  screen-title:
     fontFamily: Be Vietnam Pro
     fontSize: 28px
     fontWeight: 700
     lineHeight: 34px
-  title2:
-    fontFamily: Be Vietnam Pro
-    fontSize: 22px
-    fontWeight: 700
-    lineHeight: 28px
-  screen-title:
-    fontFamily: Be Vietnam Pro
-    fontSize: 34px
-    fontWeight: 700
-    lineHeight: 41px
   heading:
     fontFamily: Be Vietnam Pro
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 600
     lineHeight: 22px
   body:
     fontFamily: Be Vietnam Pro
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 400
     lineHeight: 22px
   body-strong:
     fontFamily: Be Vietnam Pro
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 600
     lineHeight: 22px
   amount:
     fontFamily: Be Vietnam Pro
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 600
     lineHeight: 22px
   label:
     fontFamily: Be Vietnam Pro
-    fontSize: 15px
+    fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
   caption:
     fontFamily: Be Vietnam Pro
-    fontSize: 15px
+    fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   overline:
     fontFamily: Be Vietnam Pro
-    fontSize: 15px
+    fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
   button-label:
     fontFamily: Be Vietnam Pro
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 600
     lineHeight: 22px
   input-text:
     fontFamily: Be Vietnam Pro
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 400
     lineHeight: 22px
   nav-label:
@@ -123,9 +123,9 @@ typography:
     lineHeight: 13px
   small:
     fontFamily: Be Vietnam Pro
-    fontSize: 13px
+    fontSize: 12px
     fontWeight: 500
-    lineHeight: 18px
+    lineHeight: 16px
 rounded:
   sm: 6px
   md: 12px
@@ -166,11 +166,11 @@ Nền xám nhạt, khối trắng, chữ và nút đen. Màu chỉ dùng cho tr�
 
 ## Typography
 
-Be Vietnam Pro cho cả app. Sáu cỡ: 34, 28, 22, 17, 15, 13; 11 chỉ cho thanh dưới. Nội dung là 17, thông tin phụ là 15. Số tiền dùng số thẳng hàng. Cormorant Garamond chỉ cho chữ LINDY OS.
+Be Vietnam Pro cho cả app. Sáu cỡ: 28, 26, 20, 16, 14, 12; 11 chỉ cho thanh dưới. Nội dung là 16, thông tin phụ là 14. Số tiền dùng số thẳng hàng. Cormorant Garamond chỉ cho chữ LINDY OS.
 
 ## Layout
 
-Lề 16px. Màn chính tiêu đề 34px; màn con có nút quay lại và tiêu đề 17px dính trên. Tiêu đề nhóm đứng ngoài khối trắng. Từ 768px là một cột 640px canh giữa.
+Lề 16px. Khoảng cách là bội số của 4. Màn chính tiêu đề 28px; màn con có nút quay lại và tiêu đề 16px dính trên. Tiêu đề nhóm đứng ngoài khối trắng. Từ 768px là một cột 640px canh giữa.
 
 ## Elevation & Depth
 

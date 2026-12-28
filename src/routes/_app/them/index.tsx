@@ -187,7 +187,7 @@ function MorePage() {
             hint: can('advance.approve') ? 'Duyệt, chi tạm ứng' : undefined,
             show: can('advance.request') || can('advance.approve'),
             badge: a ? sum(a.advancesToApprove, a.advancesToPay) : null,
-            value: limit?.baseSalary != null ? `Ứng được ${formatVND(limit.available)}` : null,
+            value: limit?.baseSalary != null ? `Còn ${formatVND(limit.available)}` : null,
           },
         ]}
       />

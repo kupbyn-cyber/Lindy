@@ -20,7 +20,7 @@ export function DayHeader(props: { date: string; count: number | null; showAtten
   const pending = q.data?.pending ?? []
   return (
     <section className="flex flex-col gap-2 px-4 empty:hidden">
-      <p className="caption m-0 flex items-baseline justify-between gap-2 px-1 text-ink-muted">
+      <p className="caption m-0 flex items-baseline justify-between gap-2 text-ink-muted">
         <span>
           {weekdayLong(props.date)}, {lunarLabel(lunar)}
         </span>

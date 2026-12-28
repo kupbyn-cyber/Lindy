@@ -78,8 +78,8 @@ function Page() {
 
 function Card(props: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1">
-      <h2 className="heading m-0 px-5">{props.title}</h2>
+    <section className="flex flex-col gap-2">
+      <h2 className="heading m-0 px-4">{props.title}</h2>
       <div className="mx-4 lo-card flex flex-col gap-1">{props.children}</div>
     </section>
   )
@@ -379,7 +379,7 @@ function EntryList(props: { b: Book }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="heading m-0 px-5">Tiền vào, tiền ra</h2>
+      <h2 className="heading m-0 px-4">Tiền vào, tiền ra</h2>
       <div className="flex flex-col gap-2 px-4">
         <SegmentedControl
           ariaLabel="Khoảng ngày"

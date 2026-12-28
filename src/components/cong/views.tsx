@@ -96,13 +96,13 @@ export function MyMonthView(props: { month: string; onMonth: (m: string) => void
         Đăng ký nghỉ
       </Button>
       {mine.length ? (
-        <section className="flex flex-col">
-          <h2 className="heading m-0 px-1">Đơn nghỉ</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0">Đơn nghỉ</h2>
           <LeaveList items={mine} />
         </section>
       ) : null}
-      <section className="flex flex-col">
-        <h2 className="heading m-0 px-1">Từng ngày</h2>
+      <section className="flex flex-col gap-2">
+        <h2 className="heading m-0">Từng ngày</h2>
         <div className="lo-group">
           {days.map((x) => (
             <DayRow key={x.date} d={x} today={d.today} lockedUntil={d.lockedUntil} />
@@ -274,8 +274,8 @@ export function DayBoardView(props: { date?: string; onDate: (d: string) => void
         ) : null}
       </div>
       {d.pendingLeaves.length ? (
-        <section className="flex flex-col">
-          <h2 className="heading m-0 px-1">Đơn nghỉ chờ duyệt</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0">Đơn nghỉ chờ duyệt</h2>
           <LeaveList items={d.pendingLeaves} showName />
         </section>
       ) : null}

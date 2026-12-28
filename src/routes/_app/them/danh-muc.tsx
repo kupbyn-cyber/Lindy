@@ -68,7 +68,7 @@ function CatalogPage() {
       {catalog.isError ? <Note tone="danger">{errorText(catalog.error)}</Note> : null}
       {categories.map((cat) => (
         <div key={cat}>
-          <h2 className="heading m-0 px-5 pb-1">{cat}</h2>
+          <h2 className="heading m-0 px-4 pb-2">{cat}</h2>
           <div className="lo-group mx-4">
             {services
               .filter((s) => s.category === cat)
@@ -99,7 +99,7 @@ function CatalogPage() {
         </div>
       ))}
       <div>
-        <h2 className="heading m-0 px-5 pb-1">Combo</h2>
+        <h2 className="heading m-0 px-4 pb-2">Combo</h2>
         <div className="lo-group mx-4">
           {combos.map((c) => (
             <button key={c.id} type="button" className="lo-row lo-row-action" onClick={() => setEditCombo(c)}>

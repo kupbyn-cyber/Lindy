@@ -99,7 +99,7 @@ export function AttentionPanel(props: { compact?: boolean }) {
         <div className="flex flex-col gap-3 pb-2">
           {groups.map((g) => (
             <div key={g.key}>
-              <p className={`label m-0 px-5 pb-1 ${g.tone}`}>{g.title}</p>
+              <p className={`label m-0 px-4 pb-1 ${g.tone}`}>{g.title}</p>
               <AppointmentRows items={g.items} showDate />
             </div>
           ))}

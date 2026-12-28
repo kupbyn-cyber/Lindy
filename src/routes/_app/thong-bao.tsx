@@ -55,7 +55,7 @@ function NotificationsPage() {
       {list.isError ? <p className="body px-4 text-danger">{errorText(list.error)}</p> : null}
       {list.isLoading ? <p className="body px-4 text-ink-muted">Đang tải…</p> : null}
       {!list.isLoading && items.length === 0 ? (
-        <p className="body m-0 px-5 text-ink-muted">Chưa có thông báo.</p>
+        <p className="body m-0 px-4 text-ink-muted">Chưa có thông báo.</p>
       ) : null}
       <div className="lo-group mx-4">
         {items.map((n) => (

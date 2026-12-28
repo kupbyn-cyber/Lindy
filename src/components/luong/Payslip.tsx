@@ -60,7 +60,7 @@ export function Payslip(props: { month: string; userId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-end justify-between gap-2 px-1">
+      <div className="flex items-end justify-between gap-2">
         <span className="flex min-w-0 flex-col">
           <span className="caption text-ink-muted">
             {l.name}, {d.locked ? 'lương' : 'tạm tính'} tháng {formatYearMonth(d.month)}
@@ -137,8 +137,8 @@ export function Payslip(props: { month: string; userId: string }) {
       {d.adjustments.length || d.can.adjust ? <Adjustments d={d} onDone={set} /> : null}
 
       {d.advances.length ? (
-        <section className="flex flex-col gap-1">
-          <h3 className="heading m-0 px-1">Tạm ứng trừ vào tháng này</h3>
+        <section className="flex flex-col gap-2">
+          <h3 className="heading m-0">Tạm ứng trừ vào tháng này</h3>
           {d.advances.map((a) => (
             <div key={a.id} className="flex items-baseline justify-between gap-2">
               <span className="body">
@@ -151,8 +151,8 @@ export function Payslip(props: { month: string; userId: string }) {
       ) : null}
 
       {d.payouts.length ? (
-        <section className="flex flex-col gap-1">
-          <h3 className="heading m-0 px-1">Đã trả lương</h3>
+        <section className="flex flex-col gap-2">
+          <h3 className="heading m-0">Đã trả lương</h3>
           {d.payouts.map((p) => (
             <div key={p.id} className="flex items-baseline justify-between gap-2">
               <span className="body">
@@ -180,7 +180,7 @@ function OrdersByDay(props: { orders: Slip['orders'] }) {
   const today = toLocalDate(new Date())
   return (
     <div className="flex flex-col gap-5">
-      <p className="caption m-0 px-1 text-ink-muted">
+      <p className="caption m-0 text-ink-muted">
         Số tiền là phần doanh thu trong từng đơn, chưa nhân % hoa hồng.
       </p>
       {days.map((d, k) => {
@@ -271,7 +271,7 @@ function Adjustments(props: { d: Slip; onDone: (s: Slip) => void }) {
   const label = { bonus: 'Thưởng thêm', deduction: 'Khấu trừ', carry: 'Tạm ứng vượt lương' } as const
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="heading m-0 px-1">Thưởng thêm, khấu trừ</h3>
+      <h3 className="heading m-0">Thưởng thêm, khấu trừ</h3>
       {d.adjustments.map((a) => (
         <div key={a.id} className="flex items-center gap-2">
           <span className="flex min-w-0 flex-1 flex-col">

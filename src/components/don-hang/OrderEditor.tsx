@@ -419,9 +419,14 @@ export function OrderEditor(props: {
       <div className="flex flex-col gap-3 px-4">
         {inlinePicker ? (
           // Tên khách đã ở tiêu đề màn
-          <div className="-my-2 flex items-center justify-between gap-3 px-1">
+          <div className="-my-2 flex items-center justify-between gap-3">
             <span className="caption text-ink-muted">Làm {dayName.toLowerCase()}</span>
-            <Button variant="quiet" aria-expanded={headOpen} onClick={() => setHeadOpen((v) => !v)}>
+            <Button
+              variant="quiet"
+              className="-mr-2"
+              aria-expanded={headOpen}
+              onClick={() => setHeadOpen((v) => !v)}
+            >
               {headOpen ? 'Đóng' : 'Đổi khách, ngày'}
             </Button>
           </div>
@@ -471,7 +476,7 @@ export function OrderEditor(props: {
         ) : null}
         {inlinePicker ? (
           <div className="flex flex-col gap-2">
-            <h2 className="heading m-0 flex items-baseline justify-between gap-2 px-1">
+            <h2 className="heading m-0 flex items-baseline justify-between gap-2">
               Ai làm?
               {defaultStaff.length > 1 ? (
                 <span className="caption text-ink-muted">chia đều món chọn tiếp</span>
@@ -502,7 +507,7 @@ export function OrderEditor(props: {
       {inlinePicker ? (
         <>
           <section className="flex flex-col gap-2">
-            <h2 className="heading m-0 px-5">Hay dùng</h2>
+            <h2 className="heading m-0 px-4">Hay dùng</h2>
             <QuickPick
               entries={quickEntries}
               counts={pickedCounts}
@@ -511,7 +516,7 @@ export function OrderEditor(props: {
             />
           </section>
           <section className="flex flex-col gap-2">
-            <h2 className="heading m-0 px-5">Làm thêm</h2>
+            <h2 className="heading m-0 px-4">Làm thêm</h2>
             <ExtraPick
               catalog={catalog.data}
               lines={draft.items}
@@ -537,7 +542,7 @@ export function OrderEditor(props: {
 
       {/* Dòng đơn */}
       <section ref={linesRef} className="lo-order-lines flex flex-col gap-2">
-        <h2 className="heading m-0 px-5">{inlinePicker ? 'Trong đơn' : 'Dịch vụ'}</h2>
+        <h2 className="heading m-0 px-4">{inlinePicker ? 'Trong đơn' : 'Dịch vụ'}</h2>
         {!catalog.data ? <p className="body m-0 px-4 text-ink-muted">Đang tải danh mục…</p> : null}
         {draft.items.length === 0 && catalog.data ? (
           <p className="body m-0 px-4 text-ink-muted">Chưa có dịch vụ.</p>
@@ -577,7 +582,7 @@ export function OrderEditor(props: {
 
       {/* Giảm giá */}
       <section className="flex flex-col gap-2 px-4">
-        <h2 className="heading m-0 px-1">Giảm giá</h2>
+        <h2 className="heading m-0">Giảm giá</h2>
         {draft.discounts.map((d, k) => {
           const amount = computed.errors.length === 0 ? computed.discounts[k]?.amount : undefined
           const label =

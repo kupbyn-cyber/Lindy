@@ -344,7 +344,9 @@ function Badges(props: { it: ListItem }) {
 
 // ---------------------------------------------------------------- Ngày: trục giờ dọc
 
-const GUTTER = 40
+const GUTTER = 44
+/** Nhãn giờ nằm sát nhãn giờ hiện tại hơn mức này (px) thì ẩn để hai nhãn không đè nhau (S82) */
+const NOW_CLEAR = 16
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))
 
 /**
@@ -415,9 +417,11 @@ export function DayTimeline(props: {
             style={{ left: GUTTER, top: h * pxPerHour }}
           >
             {/* Kẻ giờ bắt đầu từ cột nội dung; nhãn nằm ở lề trái */}
-            <span className="small absolute -top-2 text-ink-muted" style={{ left: 4 - GUTTER }}>
-              {hh}:00
-            </span>
+            {now && Math.abs(hhmmToMinutes(now) - h * 60) * pxPerMin < NOW_CLEAR ? null : (
+              <span className="small absolute -top-2 text-ink-muted" style={{ left: 4 - GUTTER }}>
+                {hh}:00
+              </span>
+            )}
           </div>
         ))}
         {halfHours
@@ -456,7 +460,7 @@ export function DayTimeline(props: {
                   width: `calc(${100 / p.cols}% - 4px)`,
                 }}
               >
-                {/* Ô cao: mỗi phần một dòng; ô thấp: một dòng, cắt bớt từ phải */}
+                {/* Ô cao: mỗi phần một dòng; ô vừa: tên, rồi giờ và dịch vụ (S82); ô thấp: một dòng, cắt bớt từ phải */}
                 {p.height >= 58 ? (
                   <>
                     <span className="label block truncate font-semibold">
@@ -490,6 +494,15 @@ export function DayTimeline(props: {
                         {dep.label}
                       </span>
                     ) : null}
+                  </>
+                ) : p.height >= 40 ? (
+                  <>
+                    <span className="label block truncate font-semibold">
+                      {parts.slice(0, p.guestCount > 1 ? 2 : 1).join(' · ')}
+                    </span>
+                    <span className={cx('small block truncate', tone.sub)}>
+                      {[`${p.startTime}–${p.endTime}`, p.serviceSummary].filter(Boolean).join(' · ')}
+                    </span>
                   </>
                 ) : (
                   <span className="small block truncate">
@@ -659,7 +672,7 @@ function WeekRow(props: { it: ListItem }) {
 
 export function AppointmentRows(props: { items: ListItem[]; showDate?: boolean; empty?: string }) {
   if (props.items.length === 0) {
-    return <p className="body m-0 px-5 py-2 text-ink-muted">{props.empty ?? 'Không có lịch.'}</p>
+    return <p className="body m-0 px-4 py-2 text-ink-muted">{props.empty ?? 'Không có lịch.'}</p>
   }
   return (
     <div className="lo-group mx-4">
@@ -710,7 +723,7 @@ export function GroupedList(props: { items: ListItem[]; from: string; to: string
     <div className="flex flex-col gap-4">
       {withItems.map((d) => (
         <section key={d}>
-          <h2 className="heading m-0 px-5 pb-1">
+          <h2 className="heading m-0 px-4 pb-2">
             {weekdayLong(d)} {formatIsoDate(d)}
           </h2>
           <AppointmentRows items={props.items.filter((it) => it.date === d)} />

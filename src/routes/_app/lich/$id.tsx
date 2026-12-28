@@ -376,8 +376,8 @@ function DetailPage() {
           <DepositSection d={d} />
 
           {d.orders.length > 0 ? (
-            <div className="flex flex-col gap-1">
-              <h2 className="heading m-0 px-5">Đơn từ lịch này</h2>
+            <div className="flex flex-col gap-2">
+              <h2 className="heading m-0 px-4">Đơn từ lịch này</h2>
               <div className="lo-group mx-4">
                 {d.orders.map((o) =>
                   o.visible ? (

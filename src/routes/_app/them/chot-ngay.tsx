@@ -115,8 +115,8 @@ function Line(props: { label: string; value: number; strong?: boolean; sign?: bo
 
 function Card(props: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1">
-      <h2 className="heading m-0 px-5">{props.title}</h2>
+    <section className="flex flex-col gap-2">
+      <h2 className="heading m-0 px-4">{props.title}</h2>
       <div className="mx-4 lo-card flex flex-col gap-2">{props.children}</div>
     </section>
   )
@@ -261,8 +261,8 @@ function History(props: { d: Data }) {
     }
   }
   return (
-    <section className="flex flex-col gap-1">
-      <h2 className="heading m-0 px-5">Các lần chốt gần đây</h2>
+    <section className="flex flex-col gap-2">
+      <h2 className="heading m-0 px-4">Các lần chốt gần đây</h2>
       <div className="lo-group mx-4">
         {props.d.history.map((h) => (
           <div key={h.id} className="lo-row">

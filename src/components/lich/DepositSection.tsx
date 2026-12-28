@@ -125,8 +125,8 @@ export function DepositSection(props: { d: Detail }) {
       : null
 
   return (
-    <section className="flex flex-col gap-1">
-      <h2 className="heading m-0 px-5">Cọc</h2>
+    <section className="flex flex-col gap-2">
+      <h2 className="heading m-0 px-4">Cọc</h2>
       <div className="mx-4 lo-card flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-2">
           <span className="body text-ink-muted">

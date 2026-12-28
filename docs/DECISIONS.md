@@ -350,3 +350,11 @@ Giữ bộ màu đen trắng của S51; không đổi luồng, quyền, dữ li�
 |---|---|
 | S80 | **Một khuôn cho mọi màn điện thoại.** Bỏ thanh trên có chữ LINDY OS; chữ này chỉ còn ở màn đăng nhập, bill và ảnh thành phẩm. Màn chính có tiêu đề to 34px, màn con có nút quay lại và tiêu đề 17px ở cùng một chỗ. Thang chữ 34 · 28 · 22 · 17 · 15 · 13, 11px chỉ cho thanh dưới. Nền xám nhạt, thông tin nằm trong khối trắng; đường kẻ chỉ ngăn dòng trong khối. Chọn thì **nền đen chữ trắng**, phân đoạn thì mục chọn nền trắng. **Bảng trượt đóng được bằng cách kéo đầu bảng xuống**, nút X giữ nguyên (S05). Thay S51 phần thanh trên và ánh sáng nền. |
 | S81 | **Đổi chỗ vài thứ trên màn.** Mục cuối thanh dưới của tài khoản thợ tên là **Của tôi**: Lương, Chấm công, Tạm ứng hiện sẵn số; Linh, Nhung vẫn là **Thêm**, có thêm nhóm Việc của quán kèm số việc chờ. Chấm công mở từ mục này. Thông báo ở biểu tượng chuông trên Hôm nay, Tổng quan. Đơn hàng: tên khách đứng trước, mã đơn ở dòng dưới; đơn đã thu đủ không gắn nhãn. Lịch: dải 7 ngày, lọc trạng thái ở biểu tượng cạnh nút tìm. Lên đơn: Hay dùng là danh sách dòng, **tổng tiền nằm bên trái thanh nút**, bên phải là Lưu và Làm xong. Mở lại đơn mà mọi món cùng một nhóm thợ thì hàng Ai làm bật sẵn nhóm đó. Thay S67 phần ô hai cột và tổng tiền trên nút, S74 phần vị trí lọc của Lịch. |
+
+## S82 — Cỡ chữ và khoảng cách (anh Đức chọn phương án B ngày 28/12/2026)
+
+Lý do: thang chữ của S80 đúng số mặc định của Apple, nhưng trên máy rộng 360px thì tên món, tên khách bị rớt dòng. Không đổi luồng, quyền, dữ liệu; không có migration.
+
+| Mã | Quyết định |
+|---|---|
+| S82 | **Hạ thang chữ một nấc theo bảng Medium của Apple:** 28 · 26 · 20 · 16 · 14 · 12, thanh dưới giữ 11; ô nhập 16px để Safari không tự phóng to. **Khoảng cách theo bội số của 4:** chữ bắt đầu ở 16px ngoài khối và 32px trong khối, nút cuối hàng tiêu đề thẳng mép khối, dòng một hàng chữ cao 48px, thẻ đệm 12px, tiêu đề nhóm cách khối 8px, hai nút cạnh nhau cách 12px; phân đoạn cao 40px, vùng chạm vẫn 44px. **Chuông chỉ hiện chấm đỏ** khi có tin chưa đọc, bỏ số ở thanh dưới. **Lịch Ngày:** ô cao vừa (từ 40px) hiện tên ở dòng đầu, giờ rồi dịch vụ ở dòng hai; nhãn giờ nằm sát giờ hiện tại thì ẩn. Thay S80 phần thang chữ và S65 phần thứ tự chữ của ô cao vừa. |

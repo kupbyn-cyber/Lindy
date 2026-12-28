@@ -185,7 +185,7 @@ function DaySummary(props: { s: Summary; all: boolean }) {
   const own = props.all ? null : (s.byStaff[0]?.amount ?? 0)
   return (
     <div className="flex flex-col gap-3 px-4">
-      <div className="flex flex-col px-1">
+      <div className="flex flex-col">
         <span className="caption text-ink-muted">
           {props.all ? 'Doanh thu' : 'Phần của bạn'}, {s.orderCount} đơn
           {s.awaitingCount ? `, ${s.awaitingCount} chờ xác nhận` : ''}

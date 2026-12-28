@@ -109,22 +109,12 @@ export function Button({
 }
 
 export function IconButton(
-  props: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; badge?: number; children: ReactNode },
+  props: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode },
 ) {
-  const { label, badge, children, className, ...rest } = props
+  const { label, children, className, ...rest } = props
   return (
-    <button
-      type="button"
-      aria-label={badge ? `${label}, ${badge} chưa đọc` : label}
-      {...rest}
-      className={cx('lo-icon-btn', className)}
-    >
+    <button type="button" aria-label={label} {...rest} className={cx('lo-icon-btn', className)}>
       {children}
-      {badge ? (
-        <span className="lo-nav-badge" aria-hidden="true">
-          {badge > 99 ? '99+' : badge}
-        </span>
-      ) : null}
     </button>
   )
 }

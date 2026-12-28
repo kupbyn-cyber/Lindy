@@ -148,8 +148,8 @@ function Overview() {
 
       {d?.deposits &&
       (d.deposits.held || d.deposits.pending || d.deposits.forfeited || d.deposits.received) ? (
-        <section className="flex flex-col gap-1">
-          <h2 className="heading m-0 px-1">Cọc Tết</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0">Cọc Tết</h2>
           <div className="lo-card flex flex-col gap-1">
             <DepLine label="Cọc đang giữ (chưa phải doanh thu)" value={d.deposits.held} />
             {d.deposits.pending ? <DepLine label="Cọc chờ xác nhận" value={d.deposits.pending} /> : null}
@@ -165,8 +165,8 @@ function Overview() {
       ) : null}
 
       {d?.revenue && d.byStaff.length > 0 ? (
-        <section className="flex flex-col gap-1">
-          <h2 className="heading m-0 px-1">Doanh thu thợ tháng {month}</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0">Doanh thu thợ tháng {month}</h2>
           <div className="lo-card grid grid-cols-2 gap-x-4 gap-y-1">
             {d.byStaff.map((s) => (
               <div key={s.userId} className="flex items-baseline justify-between gap-2">
@@ -205,7 +205,7 @@ function MoneyStrip(props: { f: HomeFigures; myPay: Data['myPay'] | undefined; w
   return (
     <section className="lo-group grid grid-cols-3 gap-2 p-4">
       <Stat label="Hôm nay">
-        <FitMoney value={f.today.net} max={17} />
+        <FitMoney value={f.today.net} max={16} />
         {f.today.open ? (
           <span className="caption text-ink-muted">+ {f.today.open} đơn chưa xong</span>
         ) : (
@@ -213,13 +213,13 @@ function MoneyStrip(props: { f: HomeFigures; myPay: Data['myPay'] | undefined; w
         )}
       </Stat>
       <Stat label="Tháng này">
-        <FitMoney value={f.month.net} max={17} />
+        <FitMoney value={f.month.net} max={16} />
         <span className="caption text-ink-muted">{f.month.guests} khách</span>
       </Stat>
       {myPay ? (
         <Link to="/them/luong" className="@container flex min-w-0 flex-col text-ink no-underline">
           <span className="caption text-ink-muted">Lương tạm</span>
-          <FitMoney value={myPay.grossPay} max={17} />
+          <FitMoney value={myPay.grossPay} max={16} />
           <span className="caption text-ink-muted">Xem phiếu ›</span>
         </Link>
       ) : props.waitPay ? (
@@ -304,13 +304,13 @@ function Tiles(props: {
     return (
       <div className="grid grid-cols-2 gap-3">
         <Tile label="Doanh thu của bạn hôm nay" wide sub={openNote}>
-          <FitMoney value={h.today.net} max={30} />
+          <FitMoney value={h.today.net} max={28} />
         </Tile>
         <Tile label="Khách bạn làm hôm nay">
           <Count value={h.today.guests} unit="khách" />
         </Tile>
         <Tile label={`Doanh thu tháng ${month}`} sub={`${h.month.guests} khách`}>
-          <FitMoney value={h.month.net} max={24} />
+          <FitMoney value={h.month.net} max={20} />
         </Tile>
         {myPay ? (
           <Tile
@@ -319,7 +319,7 @@ function Tiles(props: {
             to="/them/luong"
             sub={`Gồm hoa hồng ${formatVND(myPay.commission)}${myPay.advances ? ` · đã tạm ứng ${formatVND(myPay.advances)}` : ''} · xem phiếu lương`}
           >
-            <FitMoney value={myPay.grossPay} max={30} />
+            <FitMoney value={myPay.grossPay} max={28} />
           </Tile>
         ) : props.waitPay ? (
           <TileSkeleton />
@@ -331,19 +331,19 @@ function Tiles(props: {
     <div className="grid grid-cols-2 gap-3">
       {/* Một số lớn nhất màn, các số còn lại nhỏ hơn: nhìn một cái thấy thứ bậc */}
       <Tile label="Doanh thu hôm nay" wide to="/don-hang">
-        <FitMoney value={h.today.net} max={30} />
+        <FitMoney value={h.today.net} max={28} />
         {openNote ? <span className="caption text-ink-muted">{openNote}</span> : null}
         <div className="mt-1 grid grid-cols-3 gap-2 border-t border-line pt-2">
           <Stat label="Số khách">
             <span className="heading">{h.today.guests}</span>
           </Stat>
           <Stat label="Đã thu">
-            <FitMoney value={h.today.paid ?? 0} max={17} />
+            <FitMoney value={h.today.paid ?? 0} max={16} />
           </Stat>
           <Stat label="Còn nợ">
             <FitMoney
               value={h.today.due ?? 0}
-              max={17}
+              max={16}
               tone={(h.today.due ?? 0) > 0 ? 'negative' : undefined}
             />
           </Stat>
@@ -620,8 +620,8 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: b
     ]
     const shown = open ? rows : rows.slice(0, ATTENTION_ROWS)
     return (
-      <section className="lo-card flex flex-col p-0!">
-        <h2 className="heading m-0 px-5 pt-3 pb-1">Cần xử lý{rows.length ? ` · ${rows.length} việc` : ''}</h2>
+      <section className="lo-group flex flex-col">
+        <h2 className="heading m-0 px-4 pt-3 pb-1">Cần xử lý{rows.length ? ` · ${rows.length} việc` : ''}</h2>
         {rows.length === 0 ? (
           <p className="body m-0 px-4 pb-3 text-ink-muted">Không có việc cần xử lý.</p>
         ) : (
@@ -637,7 +637,7 @@ function AttentionCard(props: { d: Data; canManageBooking: boolean; expanded?: b
   }
   if (total === 0) return null
   return (
-    <section className="lo-card flex flex-col gap-2 p-0!">
+    <section className="lo-group flex flex-col gap-2">
       <button
         type="button"
         className="flex min-h-[56px] w-full items-center gap-3 border-0 bg-transparent px-4 py-3 text-left"

@@ -111,7 +111,7 @@ function Page() {
               </button>
             ))}
           </div>
-          <section className="lo-card flex flex-col gap-1">
+          <section className="lo-card flex flex-col gap-2">
             <h2 className="heading m-0">Thưởng KPI quản lý</h2>
             {kpiNow ? (
               <span className="body">
@@ -282,7 +282,7 @@ function PersonSheet(props: {
   return (
     <Sheet open title={p.name} onClose={props.onClose}>
       <section className="flex flex-col gap-2">
-        <h3 className="heading m-0 px-1">Hồ sơ</h3>
+        <h3 className="heading m-0">Hồ sơ</h3>
         {edit ? (
           <>
             <div className="grid grid-cols-2 gap-2">
@@ -334,7 +334,7 @@ function PersonSheet(props: {
       </section>
 
       <section className="flex flex-col gap-1 border-t border-line pt-3">
-        <h3 className="heading m-0 px-1">Chính sách lương theo tháng</h3>
+        <h3 className="heading m-0">Chính sách lương theo tháng</h3>
         {p.policies.length === 0 ? (
           <p className="body m-0 text-ink-muted">Chưa có chính sách lương.</p>
         ) : null}

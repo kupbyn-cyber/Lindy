@@ -172,18 +172,18 @@
 }
 
 .wordmark { font-family: var(--font-brand); font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: 0.06em; }
-.hero-money { font-family: var(--font-sans); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: lining-nums tabular-nums; }
-.display-money { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
-.title2 { font-family: var(--font-sans); font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.015em; font-variant-numeric: lining-nums tabular-nums; }
-.screen-title { font-family: var(--font-sans); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.025em; }
-.heading { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 600; }
-.body { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 400; }
-.body-strong { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 600; }
-.amount { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-.label { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 500; }
-.caption { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 400; }
-.overline { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 500; text-decoration-line: none; }
-.button-label { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 600; }
-.input-text { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 400; }
+.hero-money { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: lining-nums tabular-nums; }
+.display-money { font-family: var(--font-sans); font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+.title2 { font-family: var(--font-sans); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; font-variant-numeric: lining-nums tabular-nums; }
+.screen-title { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.025em; }
+.heading { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 400; }
+.body-strong { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 600; }
+.amount { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; }
+.caption { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.overline { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration-line: none; }
+.button-label { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 600; }
+.input-text { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 400; }
 .nav-label { font-family: var(--font-sans); font-size: 11px; line-height: 13px; font-weight: 500; }
-.small { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.small { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }

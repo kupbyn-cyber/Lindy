@@ -448,8 +448,8 @@ export function OrderView(props: {
       </div>
 
       {d.payments.length > 0 ? (
-        <section className="flex flex-col gap-1">
-          <h2 className="heading m-0 px-5">Tiền thu</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0 px-4">Tiền thu</h2>
           <div className="lo-group mx-4">
             {d.payments.map((p) => (
               <div key={p.id} className="lo-row">
@@ -485,8 +485,8 @@ export function OrderView(props: {
       ) : null}
 
       {d.refunds.length > 0 ? (
-        <section className="flex flex-col gap-1">
-          <h2 className="heading m-0 px-5">Phiếu hoàn</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0 px-4">Phiếu hoàn</h2>
           <div className="lo-group mx-4">
             {d.refunds.map((r) => (
               <div key={r.id} className="lo-line flex flex-col gap-1">
@@ -532,8 +532,8 @@ export function OrderView(props: {
 
       {/* Phiếu xử lý tạm ẩn trong bản này (S28); bật lại ở ~/lib/features */}
       {TICKETS_ENABLED && d.status === 'confirmed' && (d.tickets.length > 0 || c.createTicket) ? (
-        <section className="flex flex-col gap-1">
-          <h2 className="heading m-0 px-5">Bảo hành, xử lý khiếu nại</h2>
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0 px-4">Bảo hành, xử lý khiếu nại</h2>
           <div className="lo-group mx-4">
             {d.tickets.map((t) => (
               <div key={t.id} className="lo-line flex flex-col gap-0.5">

@@ -247,7 +247,7 @@ function Page() {
           </div>
 
           <section className="flex flex-col gap-2">
-            <h2 className="heading m-0 px-1">Ghép cột</h2>
+            <h2 className="heading m-0">Ghép cột</h2>
             <ColSelect
               label="Cột ngày (bắt buộc)"
               value={mapping.date}
@@ -333,7 +333,7 @@ function Page() {
 
       {check ? (
         <section className="flex flex-col gap-2">
-          <h2 className="heading m-0 px-1">Kết quả kiểm</h2>
+          <h2 className="heading m-0">Kết quả kiểm</h2>
           <div className="lo-card flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="body-strong">
@@ -466,8 +466,8 @@ function ImportList(props: { data: Imports | undefined }) {
   }
 
   return (
-    <section className="flex flex-col">
-      <h2 className="heading m-0 px-1">Các lần đã nhập</h2>
+    <section className="flex flex-col gap-2">
+      <h2 className="heading m-0">Các lần đã nhập</h2>
       <div className="lo-group">
         {props.data.map((i) => (
           <div key={i.id} className="lo-line flex items-center gap-2">

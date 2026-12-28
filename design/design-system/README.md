@@ -45,15 +45,16 @@ LINDY OS là app quản lý nội bộ của Lindy Nailash Studio, dùng chủ y
 - Be Vietnam Pro (họ `sans`) cho cả app (S13, 14/10/2026), kể cả `display-money` và `screen-title` (đậm 700): `body`, `body-strong`, `amount`, `label`, `caption`, `overline`, `button-label`, `input-text`, `nav-label`.
 - Cormorant Garamond (họ `brand`) chỉ còn cho `wordmark` (chữ LINDY OS), làm dấu hiệu thương hiệu. Cả hai họ chữ có đủ dấu tiếng Việt và tải từ Google Fonts.
 - Số tiền dùng `font-variant-numeric: lining-nums tabular-nums` để các cột số thẳng hàng; `Money` đã đặt sẵn.
-- Thang chữ (S80): `screen-title`, `hero-money` 34 · `display-money` 28 · `title2` 22 · `heading`, `body`, `body-strong`, `amount`, `button-label`, `input-text` 17 · `label`, `caption`, `overline` 15 · `small` 13 · `nav-label` 11. Không đặt cỡ khác.
-- Ô nhập luôn dùng `input-text` (17px, không dưới 16px) để Safari không tự phóng to khi chạm.
-- `overline` 15px chữ thường là nhãn trên một số liệu; tiêu đề một nhóm thì dùng `heading`. `small` 13px chỉ cho chip, ô lịch, ô bảng công, chú thích biểu đồ; 11px chỉ cho thanh dưới.
-- `heading` 17px đậm cho tiêu đề màn con và tiêu đề nhóm.
+- Thang chữ (S82): `screen-title`, `hero-money` 28 · `display-money` 26 · `title2` 20 · `heading`, `body`, `body-strong`, `amount`, `button-label`, `input-text` 16 · `label`, `caption`, `overline` 14 · `small` 12 · `nav-label` 11. Không đặt cỡ khác.
+- Khoảng cách là bội số của 4 (2px chỉ giữa hai dòng chữ của một mục). Chữ bắt đầu ở 16px ngoài khối, 32px trong khối; tiêu đề nhóm cách khối 8px; hai nút cạnh nhau cách 12px.
+- Ô nhập luôn dùng `input-text` (16px, không được nhỏ hơn) để Safari không tự phóng to khi chạm.
+- `overline` 14px chữ thường là nhãn trên một số liệu; tiêu đề một nhóm thì dùng `heading`. `small` 12px chỉ cho chip, ô lịch, ô bảng công, chú thích biểu đồ; 11px chỉ cho thanh dưới.
+- `heading` 16px đậm cho tiêu đề màn con và tiêu đề nhóm.
 
 ## Bố cục trên iPhone
 
 - Lề hai bên `space-4`. Giữa các thẻ `space-3`, giữa các nhóm `space-6`.
-- Trên cùng: `ScreenHeader`, không có thanh thương hiệu (S80). Màn chính: tiêu đề 34px, tối đa ba nút biểu tượng bên phải. Màn con: dính trên, cao 52px, nút quay lại rồi tiêu đề 17px.
+- Trên cùng: `ScreenHeader`, không có thanh thương hiệu (S80). Màn chính: tiêu đề 28px, tối đa ba nút biểu tượng bên phải. Màn con: dính trên, cao 52px, nút quay lại rồi tiêu đề 16px.
 - Dưới cùng: thanh 5 mục. Thợ: Hôm nay, Đơn hàng, Lịch, Khách, Của tôi. Linh, Nhung: Tổng quan, Đơn hàng, Lịch, Khách, Thêm. Mục đang mở thì biểu tượng tô đặc.
 - Nội dung nằm trong khối trắng `lo-group` (danh sách) hoặc `Card` trên nền `surface`; tiêu đề nhóm đứng ngoài, trên khối. Không dùng đường kẻ để chia nhóm.
 - Dòng phụ `lo-row-meta` xuống tối đa hai dòng rồi mới cắt.

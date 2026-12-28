@@ -121,7 +121,7 @@ function NotificationSettings() {
       <ScreenHeader className="-mx-4" title="Thông báo" back={{ to: '/them', label: 'Về Thêm' }} />
 
       <div className="flex flex-col gap-3">
-        <h2 className="heading m-0 px-1">Máy này</h2>
+        <h2 className="heading m-0">Máy này</h2>
         {support.ok ? (
           thisDevice ? (
             <Note>Máy này đang nhận thông báo đẩy.</Note>
@@ -167,13 +167,13 @@ function NotificationSettings() {
 
       {support.ok && !isIos() ? null : (
         <div className="flex flex-col gap-3">
-          <h2 className="heading m-0 px-1">Bật trên iPhone</h2>
+          <h2 className="heading m-0">Bật trên iPhone</h2>
           <IphoneGuide />
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-        <h2 className="heading m-0 px-1">Nhóm thông báo nhận</h2>
+        <h2 className="heading m-0">Nhóm thông báo nhận</h2>
         <div className="lo-group">
           {prefs.data?.items.map((p) => (
             <label key={p.type} className="lo-row lo-row-action">
@@ -190,7 +190,7 @@ function NotificationSettings() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <h2 className="heading m-0 px-1">Các máy đang nhận</h2>
+        <h2 className="heading m-0">Các máy đang nhận</h2>
         {devices.data?.items.length === 0 ? (
           <p className="body m-0 text-ink-muted">Chưa có máy nào.</p>
         ) : null}

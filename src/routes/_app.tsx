@@ -2,7 +2,6 @@
 // chỉ còn ở màn đăng nhập, chuông nằm ở hàng tiêu đề màn đầu.
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { badgeText, useUnread } from '~/components/Bell'
 import { cx, Icon, type IconName } from '~/components/ui'
 import { useLiveEvents } from '~/lib/live'
 import { useBranch, useCan } from '~/lib/me'
@@ -40,7 +39,6 @@ function AppLayout() {
   useEffect(() => {
     void registerServiceWorker()
   }, [])
-  const unread = useUnread()
 
   return (
     <div className="lo-shell">
@@ -69,11 +67,6 @@ function AppLayout() {
               <span className="lo-nav-icon">
                 <Icon name={it.icon} size={24} />
               </span>
-              {it.to === '/' && unread ? (
-                <span className="lo-nav-badge" aria-hidden="true">
-                  {badgeText(unread)}
-                </span>
-              ) : null}
               <span className="lo-nav-label nav-label">{it.label}</span>
             </Link>
           )

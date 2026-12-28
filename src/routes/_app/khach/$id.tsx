@@ -112,7 +112,7 @@ function CustomerPage() {
       ) : null}
 
       <section>
-        <h2 className="heading m-0 px-5 pb-1">Lịch sử đơn</h2>
+        <h2 className="heading m-0 px-4 pb-2">Lịch sử đơn</h2>
         <div className="lo-group mx-4">
           {c.orders.length === 0 ? (
             <p className="body m-0 px-4 py-3 text-ink-muted">Chưa có đơn nào.</p>
@@ -142,7 +142,7 @@ function CustomerPage() {
 
       {c.legacy.length > 0 ? (
         <section>
-          <h2 className="heading m-0 px-5 pb-1">Nhập từ Google Sheets</h2>
+          <h2 className="heading m-0 px-4 pb-2">Nhập từ Google Sheets</h2>
           <div className="lo-group mx-4">
             {c.legacy.map((x, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lịch sử chỉ đọc

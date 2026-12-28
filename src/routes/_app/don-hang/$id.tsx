@@ -41,7 +41,7 @@ function OrderPage() {
     <section className="flex flex-col gap-3">
       <ScreenHeader
         title={d.customer?.name ?? d.guestLabel ?? 'Khách lẻ'}
-        actions={<span className="caption pr-2 text-ink-muted">Đơn {d.codeLabel}</span>}
+        actions={<span className="caption text-ink-muted">Đơn {d.codeLabel}</span>}
         back={{ to: '/don-hang', search: { d: d.serviceDate }, label: 'Về đơn hàng' }}
       />
       {showEditor ? (
