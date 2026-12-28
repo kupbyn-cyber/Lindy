@@ -13,6 +13,13 @@ import { addDays, formatIsoDate, toLocalDate } from '~/lib/time'
 import type { CustomerListItem } from '~/server/customers/service'
 
 export const Route = createFileRoute('/_app/khach/')({
+  loader: ({ context }) => {
+    if (typeof window === 'undefined') return
+    void context.queryClient.prefetchQuery({
+      queryKey: ['customers', 'list', ''],
+      queryFn: () => api<{ items: CustomerListItem[] }>('/api/customers?q='),
+    })
+  },
   head: () => ({ meta: [{ title: 'Khách · LINDY OS' }] }),
   component: CustomersPage,
 })
@@ -93,7 +100,18 @@ function CustomersPage() {
           <Note tone="danger">{errorText(list.error)}</Note>
         </div>
       ) : null}
-      {list.isLoading ? <p className="body m-0 px-4 py-2 text-ink-muted">Đang tải…</p> : null}
+      {list.isLoading ? (
+        <div className="lo-group mx-4" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="lo-row">
+              <span className="lo-row-main flex flex-col gap-1.5">
+                <span className="h-4 w-40 rounded bg-surface-sunken" />
+                <span className="h-3.5 w-32 rounded bg-surface-sunken" />
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {!list.isLoading && items.length === 0 ? (
         <p className="body m-0 px-4 py-3 text-ink-muted">
           {qd.length === 1 ? '' : qd ? 'Không thấy khách nào.' : 'Chưa có khách nào có đơn.'}

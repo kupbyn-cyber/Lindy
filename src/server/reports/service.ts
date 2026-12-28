@@ -13,7 +13,7 @@ import { balancesOf } from '../money/service'
 import { reviewPending } from '../orders/service'
 import { myPayNow, payrollAttention, payrollSummary } from '../payroll/service'
 import { reviewCount } from '../review/service'
-import { monthProfit } from './profit'
+import { monthProfit, type PayrollViewRow } from './profit'
 
 const n = (v: unknown) => Number(v ?? 0)
 
@@ -43,26 +43,37 @@ type Totals = {
  * hoàn (`revenue_date`; Đợt 3 = ngày làm dịch vụ của đơn).
  */
 async function totals(tx: Tx, branchId: string, from: string, to: string): Promise<Totals> {
+  // Pre-aggregate payments và order_refunds theo phạm vi đơn trong kỳ để tránh correlated subquery từng dòng & fan-out.
   const [r] = await tx<Record<string, unknown>[]>`
     with o as (
-      select o.id, o.gross_amount, o.discount_amount, o.net_amount,
-             coalesce((select sum(p.amount) from payments p where p.order_id = o.id and p.voided_at is null), 0) as paid,
-             coalesce((select sum(rr.amount) from order_refunds rr where rr.order_id = o.id), 0) as refunded_all
+      select o.id, o.gross_amount, o.discount_amount, o.net_amount
       from orders o
       where o.branch_id = ${branchId} and o.status = 'confirmed' and o.service_date between ${from}::date and ${to}::date
+    ), p_agg as (
+      select p.order_id, sum(p.amount) as paid
+      from payments p
+      where p.voided_at is null and p.order_id in (select id from o)
+      group by p.order_id
+    ), r_agg as (
+      select rr.order_id, sum(rr.amount) as refunded_all
+      from order_refunds rr
+      where rr.order_id in (select id from o)
+      group by rr.order_id
     ), rf as (
       select coalesce(sum(r.amount), 0) as refunded
       from order_refunds r join orders o2 on o2.id = r.order_id
       where r.branch_id = ${branchId} and o2.status = 'confirmed'
         and r.revenue_date between ${from}::date and ${to}::date
     )
-    select count(*) as orders, coalesce(sum(gross_amount), 0) as gross, coalesce(sum(discount_amount), 0) as discount,
+    select count(*) as orders, coalesce(sum(o.gross_amount), 0) as gross, coalesce(sum(o.discount_amount), 0) as discount,
            (select refunded from rf) as refunded,
-           coalesce(sum(net_amount), 0) - (select refunded from rf) as net,
-           coalesce(sum(paid - refunded_all), 0) as paid,
-           coalesce(sum(greatest(net_amount - paid, 0)), 0) as due,
-           count(*) filter (where paid < net_amount) as unpaid_orders
-    from o`
+           coalesce(sum(o.net_amount), 0) - (select refunded from rf) as net,
+           coalesce(sum(coalesce(p_agg.paid, 0) - coalesce(r_agg.refunded_all, 0)), 0) as paid,
+           coalesce(sum(greatest(o.net_amount - coalesce(p_agg.paid, 0), 0)), 0) as due,
+           count(*) filter (where coalesce(p_agg.paid, 0) < o.net_amount) as unpaid_orders
+    from o
+    left join p_agg on p_agg.order_id = o.id
+    left join r_agg on r_agg.order_id = o.id`
   const orders = n(r?.orders)
   return {
     orders,
@@ -126,6 +137,12 @@ async function homeFigures(
   scope: HomeFigures['scope'],
   all: boolean,
   today: string,
+  reuse?: {
+    branchToday?: Totals
+    branchMonth?: Totals
+    mineToday?: { amount: number; orders: number }
+    mineMonth?: { amount: number; orders: number }
+  },
 ): Promise<HomeFigures> {
   const monthFrom = `${today.slice(0, 8)}01`
   // Đơn hôm nay chưa xác nhận (Đang làm, Chờ xác nhận): chưa vào doanh thu, đếm riêng. RLS: thợ chỉ thấy đơn của mình;
@@ -137,16 +154,16 @@ async function homeFigures(
       and (${!mineOfAll} or app.order_has_staff(id, content_rev))`
   const open = n(o?.open)
   if (scope === 'branch') {
-    const t = await totals(tx, branchId, today, today)
-    const m = await totals(tx, branchId, monthFrom, today)
+    const t = reuse?.branchToday ?? (await totals(tx, branchId, today, today))
+    const m = reuse?.branchMonth ?? (await totals(tx, branchId, monthFrom, today))
     return {
       scope: 'branch',
       today: { net: t.net, guests: t.guests, paid: t.paid, due: t.due, open },
       month: { net: m.net, guests: m.guests },
     }
   }
-  const [t] = await byStaff(tx, branchId, today, today, auth.userId)
-  const [m] = await byStaff(tx, branchId, monthFrom, today, auth.userId)
+  const t = reuse?.mineToday ?? (await byStaff(tx, branchId, today, today, auth.userId))[0]
+  const m = reuse?.mineMonth ?? (await byStaff(tx, branchId, monthFrom, today, auth.userId))[0]
   return {
     scope: 'mine',
     today: { net: t?.amount ?? 0, guests: t?.orders ?? 0, paid: null, due: null, open },
@@ -207,9 +224,10 @@ async function homeBlock(
   scope: HomeFigures['scope'],
   all: boolean,
   today: string,
+  reuse?: Parameters<typeof homeFigures>[6],
 ): Promise<HomeBlock> {
   return {
-    ...(await homeFigures(tx, auth, branchId, scope, all, today)),
+    ...(await homeFigures(tx, auth, branchId, scope, all, today, reuse)),
     series: await homeSeries(tx, auth, branchId, scope, today),
   }
 }
@@ -280,6 +298,47 @@ export async function overview(auth: Auth, input: { branchId?: string; period: '
          from money_books mb left join cash_day_closes c on c.branch_id = mb.branch_id
          where mb.branch_id = ${branch.id} group by mb.branch_id, mb.opening_date) as first_unclosed`
     const firstUnclosed = (x?.firstUnclosed as string | null) ?? null
+    // Gọi app.payroll_view() tối đa 1 lần cho cả monthProfit và myPayNow.
+    const monthFrom = `${today.slice(0, 8)}01`
+    const needProfit = input.period === 'month' && !!t && hasPerm(auth, branch.id, 'profit.read')
+    const needMyPay = hasPerm(auth, branch.id, 'payroll.read_own')
+    let prefetchedPayroll: { startMonth: string | null; rows: PayrollViewRow[]; today: string } | undefined
+    if (needProfit || needMyPay) {
+      const [ps] = await tx<{ startMonth: string | null }[]>`
+        select start_month::text from payroll_settings where branch_id = ${branch.id}`
+      const startMonth = ps?.startMonth ?? null
+      const rows =
+        startMonth && monthFrom >= startMonth
+          ? await tx<PayrollViewRow[]>`
+              select user_id, locked, base_salary, attendance_adjustment, commission, kpi_bonus, bonus, deduction,
+                     gross_pay, advances
+              from app.payroll_view(${branch.id}, ${monthFrom}::date)`
+          : []
+      prefetchedPayroll = { startMonth, rows, today }
+    }
+    const myPayRow =
+      needMyPay && prefetchedPayroll?.startMonth && monthFrom >= prefetchedPayroll.startMonth
+        ? prefetchedPayroll.rows.find((r) => r.userId === auth.userId)
+        : undefined
+    const myPay = needMyPay
+      ? prefetchedPayroll
+        ? myPayRow
+          ? {
+              month: today.slice(0, 7),
+              grossPay: n(myPayRow.grossPay),
+              advances: n(myPayRow.advances),
+              commission: n(myPayRow.commission),
+            }
+          : null
+        : await myPayNow(tx, auth, branch.id)
+      : null
+    const myStaffFromPeriod = all ? staff.find((s) => s.userId === auth.userId) : staff[0]
+    const homeReuse = {
+      branchToday: input.period === 'day' && t ? t : undefined,
+      branchMonth: input.period === 'month' && t ? t : undefined,
+      mineToday: input.period === 'day' ? myStaffFromPeriod : undefined,
+      mineMonth: input.period === 'month' ? myStaffFromPeriod : undefined,
+    }
     return {
       period: input.period,
       from,
@@ -289,12 +348,15 @@ export async function overview(auth: Auth, input: { branchId?: string; period: '
       deposits,
       /** Đợt 5A (PRD §1, K23): lãi/lỗ tạm tính tháng này đến hôm nay — chỉ Linh, khi xem Tháng */
       profit:
-        input.period === 'month' && t && hasPerm(auth, branch.id, 'profit.read')
+        needProfit && t
           ? (
-              await monthProfit(tx, branch.id, today.slice(0, 7), {
-                net: t.net,
-                forfeited: deposits?.forfeited ?? 0,
-              })
+              await monthProfit(
+                tx,
+                branch.id,
+                today.slice(0, 7),
+                { net: t.net, forfeited: deposits?.forfeited ?? 0 },
+                prefetchedPayroll,
+              )
             ).profit
           : null,
       byStaff: staff,
@@ -320,11 +382,11 @@ export async function overview(auth: Auth, input: { branchId?: string; period: '
         ...(await payrollAttention(tx, auth, branch.id)),
       },
       /** Lương tạm tính tháng này của chính mình (Q39) */
-      myPay: await myPayNow(tx, auth, branch.id),
+      myPay,
       /** Trang chủ (S14): số hôm nay, tháng này, doanh thu 30 ngày — không phụ thuộc period */
-      home: await homeBlock(tx, auth, branch.id, all ? 'branch' : 'mine', all, today),
+      home: await homeBlock(tx, auth, branch.id, all ? 'branch' : 'mine', all, today, homeReuse),
       /** S44: Linh, Nhung cũng làm khách — số của chính mình để chuyển qua ở trang chủ; thợ đã có ở `home` */
-      homeMine: all ? await homeBlock(tx, auth, branch.id, 'mine', all, today) : null,
+      homeMine: all ? await homeBlock(tx, auth, branch.id, 'mine', all, today, homeReuse) : null,
     }
   })
 }

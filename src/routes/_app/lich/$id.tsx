@@ -33,6 +33,7 @@ import { LABEL_TONE } from '~/lib/status-tone'
 import { formatDateTimeShort, formatIsoDate, toLocalDate, weekdayLong } from '~/lib/time'
 
 export const Route = createFileRoute('/_app/lich/$id')({
+  preload: false, // Tránh đếm quota xem hồ sơ [P38] và tải SĐT đầy đủ [P34] khi chưa mở lịch
   // tao=1: tới từ nút Lên đơn của lịch nhiều khách, mở sẵn hộp chọn khách (S75)
   validateSearch: (s: Record<string, unknown>): { tao?: 1 } => (s.tao === 1 ? { tao: 1 } : {}),
   head: () => ({ meta: [{ title: 'Chi tiết lịch · LINDY OS' }] }),
@@ -137,7 +138,14 @@ function DetailPage() {
     void navigate({ to: '/lich/$id', params: { id }, search: {}, replace: true })
   }, [autoOpen, loaded, id, navigate])
 
-  if (q.isLoading) return <p className="body px-4 text-ink-muted">Đang tải…</p>
+  if (q.isLoading)
+    return (
+      <section className="flex flex-col gap-3 px-4 pt-2" aria-hidden="true">
+        <div className="h-10 w-44 rounded bg-surface-sunken" />
+        <div className="lo-card h-36 bg-surface-sunken" />
+        <div className="lo-card h-28 bg-surface-sunken" />
+      </section>
+    )
   if (q.isError || !q.data) {
     return (
       <div className="flex flex-col gap-3 px-4 pt-2">
@@ -568,7 +576,14 @@ function History(props: { id: string }) {
     queryKey: ['appointments', 'audit', props.id],
     queryFn: () => api<{ items: AuditItem[] }>(`/api/appointments/${props.id}/audit`),
   })
-  if (q.isLoading) return <p className="body px-4 text-ink-muted">Đang tải…</p>
+  if (q.isLoading)
+    return (
+      <section className="flex flex-col gap-3 px-4 pt-2" aria-hidden="true">
+        <div className="h-10 w-44 rounded bg-surface-sunken" />
+        <div className="lo-card h-36 bg-surface-sunken" />
+        <div className="lo-card h-28 bg-surface-sunken" />
+      </section>
+    )
   if (q.isError) return <p className="body px-4 text-danger">{errorText(q.error)}</p>
   return (
     <div className="lo-group mx-4">

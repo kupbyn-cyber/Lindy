@@ -48,14 +48,19 @@ export function useLiveEvents(branchId: string | null) {
       if (!healthy && document.visibilityState === 'visible') refreshAll()
     }, FALLBACK_POLL_MS)
 
-    // iPhone tạm dừng kết nối khi app chạy nền; quay lại thì nối lại và tải lại.
+    // iPhone tạm dừng kết nối khi app chạy nền; quay lại thì nối lại nếu SSE đóng.
+    // Khi SSE đang khoẻ, refetchOnWindowFocus của React Query tự làm mới query cũ mà không gây bão tải trùng.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
+      if (!es || es.readyState === EventSource.CLOSED) connect()
+      if (!healthy) refreshAll()
+    }
+    const onOnline = () => {
       refreshAll()
       if (!es || es.readyState === EventSource.CLOSED) connect()
     }
     document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('online', onVisible)
+    window.addEventListener('online', onOnline)
 
     return () => {
       stopped = true
@@ -63,7 +68,7 @@ export function useLiveEvents(branchId: string | null) {
       es?.close()
       clearInterval(poll)
       document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('online', onVisible)
+      window.removeEventListener('online', onOnline)
     }
   }, [branchId, qc])
 }

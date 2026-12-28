@@ -82,7 +82,7 @@ export type SessionInfo = {
   branches: BranchAccess[]
 }
 
-/** Kiểm phiên: chưa thu hồi, chưa hết hạn trượt và tuyệt đối, tài khoản còn hoạt động. Trượt hạn khi dùng. */
+/** Kiểm phiên: chưa thu hồi, chưa hết hạn trượt và tuyệt đối, tài khoản còn hoạt động. Gộp 1 câu truy vấn. */
 export async function loadSession(token: string): Promise<SessionInfo | null> {
   return withWorker(async (tx) => {
     const [s] = await tx<
@@ -92,9 +92,31 @@ export async function loadSession(token: string): Promise<SessionInfo | null> {
         displayName: string
         mustChangePassword: boolean
         lastSeenAt: Date
+        branches: BranchAccess[]
       }[]
     >`
-      select s.id as session_id, u.id as user_id, u.display_name, c.must_change_password, s.last_seen_at
+      select s.id as session_id, u.id as user_id, u.display_name, c.must_change_password, s.last_seen_at,
+             coalesce((
+               select json_agg(
+                 json_build_object(
+                   'id', bx.id,
+                   'name', bx.name,
+                   'shortLabel', bx.short_label,
+                   'roleName', bx.role_name,
+                   'perms', bx.perms
+                 ) order by bx.name
+               )
+               from (
+                 select b.id, b.name, b.short_label, min(r.name) as role_name,
+                        json_agg(distinct rp.permission_code order by rp.permission_code) as perms
+                 from user_branch_roles ubr
+                 join branches b on b.id = ubr.branch_id
+                 join roles r on r.id = ubr.role_id
+                 join role_permissions rp on rp.role_id = ubr.role_id
+                 where ubr.user_id = u.id and ubr.revoked_at is null
+                 group by b.id, b.name, b.short_label
+               ) bx
+             ), '[]'::json) as branches
       from sessions s
       join users u on u.id = s.user_id
       join user_credentials c on c.user_id = u.id
@@ -114,13 +136,12 @@ export async function loadSession(token: string): Promise<SessionInfo | null> {
         where id = ${s.sessionId}`
     }
 
-    const branches = await loadAccess(tx, s.userId)
     return {
       sessionId: s.sessionId,
       userId: s.userId,
       displayName: s.displayName,
       mustChangePassword: s.mustChangePassword,
-      branches,
+      branches: s.branches ?? [],
     }
   })
 }

@@ -26,6 +26,17 @@ export async function checkInWithPhoto(auth: Auth, branchId: string | undefined,
   return myToday(auth, branch.id)
 }
 
+/** Kiểm tra quyền và trạng thái ảnh vào ca (chưa bị xoá sau 35 ngày) mà không đọc cột TOAST data. */
+export async function checkCheckInPhoto(auth: Auth, id: string) {
+  if (!isUuid(id)) throw notFound()
+  await withUser(auth.userId, async (tx) => {
+    const [p] = await tx<{ purged: boolean }[]>`
+      select purged_at is not null as purged from attendance_photos where id = ${id}`
+    if (!p) throw notFound('Không tìm thấy ảnh.')
+    if (p.purged) throw notFound('Ảnh đã xoá sau 35 ngày.')
+  })
+}
+
 /** Ảnh vào ca; RLS chỉ trả ảnh của mình hoặc cả cơ sở cho Linh, Nhung. Không thấy thì 404, không lộ ảnh có tồn tại. */
 export async function getCheckInPhoto(auth: Auth, id: string) {
   if (!isUuid(id)) throw notFound()

@@ -2,7 +2,7 @@
 // quản lý ở dưới và tab tên là Thêm.
 // Thêm (S40): mục chia nhóm theo việc — Hằng ngày, Tiền và báo cáo, Nhân sự, Cài đặt quán, Dữ liệu, Cá nhân. Mục và nhóm
 // hiện theo quyền (server, DB kiểm lại). Mục có việc chờ hiện số, lấy lại số của thẻ Cần xử lý ở Tổng quan.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Cell, ConfirmDialog, ScreenHeader, Section, StatusChip } from '~/components/ui'
@@ -71,6 +71,7 @@ function MorePage() {
   const me = useMe()
   const branch = useBranch()
   const can = useCan()
+  const qc = useQueryClient()
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   // Cùng khoá với Tổng quan: đã mở Tổng quan thì số có sẵn, không tải lại
@@ -86,6 +87,7 @@ function MorePage() {
     // Đăng xuất: gỡ đăng ký push của máy này [P21]
     await disableThisDevice().catch(() => {})
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    qc.clear()
     window.location.assign('/dang-nhap')
   }
 

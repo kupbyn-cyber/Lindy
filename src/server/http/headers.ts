@@ -2,8 +2,8 @@
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'", // TanStack Start chèn script hydrate nội tuyến
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob:", // blob: cho ảnh thành phẩm ghép khung trên máy (S18)
   "connect-src 'self'",
   "worker-src 'self'",
@@ -28,5 +28,8 @@ export function applySecurityHeaders(headers: Headers, opts: { path: string; dev
   const isStatic =
     /\.(js|css|png|svg|ico|woff2?|webmanifest)$/.test(opts.path) || opts.path.startsWith('/assets/')
   if (!isStatic && !headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store')
-  if (opts.path.startsWith('/api/')) headers.set('Cache-Control', 'no-store')
+  const isCacheablePhoto =
+    (opts.path.startsWith('/api/attachments/') || opts.path.startsWith('/api/attendance/photo/')) &&
+    headers.get('Cache-Control') === 'private, no-cache'
+  if (opts.path.startsWith('/api/') && !isCacheablePhoto) headers.set('Cache-Control', 'no-store')
 }

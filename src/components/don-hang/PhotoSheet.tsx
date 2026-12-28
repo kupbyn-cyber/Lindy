@@ -4,7 +4,6 @@
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Button, Note, Sheet, useToast } from '~/components/ui'
 import type { OrderDetail } from '~/lib/orders'
-import { canvasToJpeg, drawFrame, frameFileName, loadPhoto } from '~/lib/photo-frame'
 
 export type PhotoSheetHandle = { openCamera: () => void; openLibrary: () => void }
 
@@ -48,6 +47,7 @@ export function PhotoSheet(props: {
     setSaved(false)
     setError(null)
     try {
+      const { canvasToJpeg, drawFrame, loadPhoto } = await import('~/lib/photo-frame')
       const photo = await loadPhoto(file)
       const canvas = await drawFrame(photo)
       if ('close' in photo && typeof photo.close === 'function') photo.close()
@@ -65,7 +65,7 @@ export function PhotoSheet(props: {
     }
   }
 
-  const fileName = frameFileName(props.order)
+  const fileName = `LINDY-${props.order.codeLabel.replace('#', '')}-${props.order.serviceDate}.jpg`
   const file = result ? new File([result.blob], fileName, { type: 'image/jpeg' }) : null
   const canShare = !!file && typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] })
 

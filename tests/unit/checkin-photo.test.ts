@@ -41,4 +41,17 @@ describe('Ảnh vào ca', () => {
     applySecurityHeaders(h, { path: '/', dev: false })
     expect(h.get('Permissions-Policy')).toBe('camera=(self), microphone=(), geolocation=()')
   })
+  it('cho phép ảnh chứng từ và ảnh vào ca giữ private, no-cache; API khác vẫn ép no-store', () => {
+    const p = new Headers({ 'Cache-Control': 'private, no-cache' })
+    applySecurityHeaders(p, { path: '/api/attendance/photo/123', dev: false })
+    expect(p.get('Cache-Control')).toBe('private, no-cache')
+
+    const a = new Headers({ 'Cache-Control': 'private, no-cache' })
+    applySecurityHeaders(a, { path: '/api/attachments/123', dev: false })
+    expect(a.get('Cache-Control')).toBe('private, no-cache')
+
+    const o = new Headers({ 'Cache-Control': 'private, no-cache' })
+    applySecurityHeaders(o, { path: '/api/orders', dev: false })
+    expect(o.get('Cache-Control')).toBe('no-store')
+  })
 })

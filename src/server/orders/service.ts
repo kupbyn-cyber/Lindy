@@ -579,35 +579,62 @@ export async function detailOf(tx: Tx, auth: Auth, o: OrderRow): Promise<OrderDe
            t.recorded_at, t.payout_id, t.voided_at, t.void_reason
     from tip_holdings t join users us on us.id = t.staff_user_id left join users ur on ur.id = t.recorded_by
     where t.order_id = ${o.id} order by t.recorded_at`
-  // Cọc đã xác nhận của lịch còn chưa trừ (app tự trừ khi bấm Làm xong hoặc xác nhận),
-  // và cọc đã ghi nhưng chờ xác nhận (xác nhận xong app tự trừ, S41, S53)
-  const [dep] = o.appointmentId
-    ? await tx<{ available: string; pending: string }[]>`
-        select coalesce(sum(d.amount - coalesce(d.resolved_amount, 0) - app.deposit_applied(d.id))
-                          filter (where d.status = 'confirmed'), 0) as available,
-               coalesce(sum(d.amount) filter (where d.status = 'recorded'), 0) as pending
-        from appointment_deposits d where d.appointment_id = ${o.appointmentId}`
-    : []
-  const [customer] = o.customerId
-    ? await tx<{ id: string; name: string; phone: string | null }[]>`
-        select id, name, phone from customers where id = ${o.customerId}`
-    : []
-  let appointment: OrderDetail['appointment'] = null
-  if (o.appointmentId) {
-    const [a] = await tx<
-      { id: string; startAt: Date; guestCount: number }[]
-    >`select id, start_at, guest_count from appointments where id = ${o.appointmentId}`
-    if (a) {
-      const tz = await branchTz(tx, o.branchId)
-      appointment = {
-        id: a.id,
-        date: toLocalDate(a.startAt, tz),
-        startTime: toLocalTime(a.startAt, tz),
-        guestNo: o.guestNo,
-        guestCount: a.guestCount,
-      }
-    }
-  }
+  // Gom các truy vấn 1 dòng độc lập (tz, cọc, khách, lịch, tài khoản ngân hàng, lần in cuối) thành 1 câu SQL.
+  const can = canFor(auth, o)
+  const [meta] = await tx<
+    {
+      tz: string
+      depAvailable: string
+      depPending: string
+      customerId: string | null
+      customerName: string | null
+      customerPhone: string | null
+      apptId: string | null
+      apptStartAt: Date | null
+      apptGuestCount: number | null
+      bankBin: string | null
+      bankAccountNo: string | null
+      bankAccountName: string | null
+      billPrintedAt: Date | null
+    }[]
+  >`
+    select app.branch_tz(${o.branchId}::uuid) as tz,
+           coalesce((select sum(d.amount - coalesce(d.resolved_amount, 0) - app.deposit_applied(d.id))
+                     from appointment_deposits d where d.appointment_id = ${o.appointmentId}::uuid and d.status = 'confirmed'), 0)
+             as dep_available,
+           coalesce((select sum(d.amount)
+                     from appointment_deposits d where d.appointment_id = ${o.appointmentId}::uuid and d.status = 'recorded'), 0)
+             as dep_pending,
+           c.id as customer_id, c.name as customer_name, c.phone as customer_phone,
+           a.id as appt_id, a.start_at as appt_start_at, a.guest_count as appt_guest_count,
+           bk.bank_bin, bk.bank_account_no, bk.bank_account_name,
+           (select max(finished_at) from print_jobs where order_id = ${o.id}::uuid and status = 'printed') as bill_printed_at
+    from (select 1) one
+    left join customers c on c.id = ${o.customerId}::uuid
+    left join appointments a on a.id = ${o.appointmentId}::uuid
+    left join lateral (
+      select bank_bin, bank_account_no, bank_account_name from money_accounts
+      where ${can.recordPayment} and branch_id = ${o.branchId}::uuid and type = 'bank' and is_active
+      order by code limit 1
+    ) bk on true`
+  const tz = meta?.tz ?? 'Asia/Ho_Chi_Minh'
+  const customer = meta?.customerId
+    ? { id: meta.customerId, name: meta.customerName!, phone: meta.customerPhone }
+    : null
+  const appointment: OrderDetail['appointment'] =
+    meta?.apptId && meta.apptStartAt
+      ? {
+          id: meta.apptId,
+          date: toLocalDate(meta.apptStartAt, tz),
+          startTime: toLocalTime(meta.apptStartAt, tz),
+          guestNo: o.guestNo,
+          guestCount: meta.apptGuestCount ?? 1,
+        }
+      : null
+  const bank = meta?.bankBin
+    ? { bankBin: meta.bankBin, bankAccountNo: meta.bankAccountNo, bankAccountName: meta.bankAccountName }
+    : null
+  const bill = meta?.billPrintedAt ? { at: meta.billPrintedAt } : null
   const tickets = await tx<
     {
       id: string
@@ -638,7 +665,6 @@ export async function detailOf(tx: Tx, auth: Auth, o: OrderRow): Promise<OrderDe
       where d2.ticket_id = t.id and o2.status <> 'cancelled' limit 1
     ) u on true
     where t.order_id = ${o.id} order by t.created_at`
-  const tz = await branchTz(tx, o.branchId)
   const today = toLocalDate(new Date(), tz)
   const n = await names(tx, [
     o.createdBy,
@@ -656,15 +682,7 @@ export async function detailOf(tx: Tx, auth: Auth, o: OrderRow): Promise<OrderDe
   const get = (id: string | null) => (id ? (n.get(id) ?? null) : null)
   const paid = payments.filter((p) => !p.voidedAt).reduce((a, p) => a + p.amount, 0)
   const refunded = refundRows.reduce((a, r) => a + Number(r.amount), 0)
-  const can = canFor(auth, o)
-  // Tài khoản ngân hàng nhận tiền thu chuyển khoản của cơ sở (cùng tài khoản app.bank_account_save sửa)
-  const [bank] = can.recordPayment
-    ? await tx<{ bankBin: string | null; bankAccountNo: string | null; bankAccountName: string | null }[]>`
-        select bank_bin, bank_account_no, bank_account_name from money_accounts
-        where branch_id = ${o.branchId} and type = 'bank' and is_active order by code limit 1`
-    : []
-  const [bill] = await tx<{ at: Date | null }[]>`
-    select max(finished_at) as at from print_jobs where order_id = ${o.id} and status = 'printed'`
+  const dep = { available: meta?.depAvailable ?? '0', pending: meta?.depPending ?? '0' }
 
   return {
     id: o.id,

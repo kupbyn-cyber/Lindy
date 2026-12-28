@@ -1,6 +1,7 @@
 // Middleware toàn cục: chuẩn bị DB ở request đầu tiên (hosting), khởi động tiến trình nền, header bảo mật [P18].
 // Kiểm Origin (CSRF) nằm trong handle() của từng API route ghi; app không dùng server function để ghi.
 import { createCsrfMiddleware, createMiddleware, createStart } from '@tanstack/react-start'
+import { compressResponse } from './server/http/compress'
 import { applySecurityHeaders } from './server/http/headers'
 
 const serverSetup = createMiddleware().server(async ({ next, request }) => {
@@ -23,6 +24,11 @@ const serverSetup = createMiddleware().server(async ({ next, request }) => {
     })
   } catch {
     // Response có header bất biến (hiếm) — bỏ qua.
+  }
+  try {
+    result.response = await compressResponse(request, result.response)
+  } catch {
+    // Nén lỗi thì trả nguyên response gốc.
   }
   return result
 })

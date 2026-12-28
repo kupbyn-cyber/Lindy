@@ -1,4 +1,5 @@
 // UI01 — Đăng nhập. Chỉ có chữ, không ảnh: tên thương hiệu lớn, hai ô gộp một khối (S83).
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
@@ -29,6 +30,7 @@ export const Route = createFileRoute('/dang-nhap')({
 
 function LoginPage() {
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const { next } = Route.useSearch()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -48,6 +50,8 @@ function LoginPage() {
       const res = await api<{ mustChangePassword: boolean }>('/api/auth/login', {
         body: { identifier, password },
       })
+      // Xoá cache cũ để không lẫn dữ liệu giữa hai tài khoản trên cùng máy và không kẹt ['me'] = null.
+      qc.clear()
       // Còn cờ phải đổi mật khẩu thì vẫn sang đổi mật khẩu; màn Cho phép sẽ báo khi quay lại
       if (next && !res.mustChangePassword) {
         window.location.assign(next)

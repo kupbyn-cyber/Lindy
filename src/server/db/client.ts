@@ -30,11 +30,10 @@ export async function closeSql() {
   if (p) await p.end({ timeout: 5 })
 }
 
-/** Giao dịch dưới danh tính người dùng: SET LOCAL ROLE app_user + app.user_id. */
+/** Giao dịch dưới danh tính người dùng: gộp đặt role app_user + app.user_id trong 1 câu truy vấn. */
 export async function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return getSql().begin(async (tx) => {
-    await tx`set local role app_user`
-    await tx`select set_config('app.user_id', ${userId}, true)`
+    await tx`select set_config('role', 'app_user', true), set_config('app.user_id', ${userId}, true)`
     return fn(tx)
   }) as Promise<T>
 }

@@ -16,11 +16,12 @@ type Attention = {
   depositsToReview: ListItem[]
 }
 
-export function useAttention() {
+export function useAttention(enabled = true) {
   return useQuery({
     queryKey: ['appointments', 'attention'],
     queryFn: () => api<Attention>('/api/appointments/attention'),
     refetchInterval: 5 * 60_000,
+    enabled,
   })
 }
 

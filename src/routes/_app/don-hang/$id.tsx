@@ -9,6 +9,7 @@ import { ApiError, errorText } from '~/lib/api'
 import { useOrder } from '~/lib/orders'
 
 export const Route = createFileRoute('/_app/don-hang/$id')({
+  preload: false, // Tránh đếm quota xem hồ sơ [P38] và tải SĐT đầy đủ [P34] khi chưa mở đơn
   head: () => ({ meta: [{ title: 'Đơn hàng · LINDY OS' }] }),
   component: OrderPage,
 })
@@ -21,7 +22,14 @@ function OrderPage() {
   // Một lần sau Làm xong: mở hộp Ghi tiền thu (S52). Giữ trong state, không để trên URL: tải lại không mở lại
   const [collectNow, setCollectNow] = useState(false)
 
-  if (q.isLoading) return <p className="body px-4 text-ink-muted">Đang tải…</p>
+  if (q.isLoading)
+    return (
+      <section className="flex flex-col gap-3 px-4 pt-2" aria-hidden="true">
+        <div className="h-10 w-48 rounded bg-surface-sunken" />
+        <div className="lo-card h-28 bg-surface-sunken" />
+        <div className="lo-card h-44 bg-surface-sunken" />
+      </section>
+    )
   if (q.isError || !q.data) {
     return (
       <div className="flex flex-col gap-3 px-4 pt-2">

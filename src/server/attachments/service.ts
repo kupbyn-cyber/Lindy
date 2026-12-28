@@ -68,6 +68,16 @@ export async function addAttachment(auth: Auth, type: string, ownerId: string, b
   return listAttachments(auth, type, ownerId)
 }
 
+/** Kiểm tra quyền xem ảnh chứng từ (RLS lọc removed_at is null và attachment_can_view) mà không đọc cột bytea data. */
+export async function checkAttachment(auth: Auth, id: string) {
+  if (!isUuid(id)) throw notFound()
+  return withUser(auth.userId, async (tx) => {
+    const [a] = await tx<{ mime: string }[]>`select mime from attachments where id = ${id}`
+    if (!a) throw notFound('Không tìm thấy ảnh.')
+    return a
+  })
+}
+
 export async function getAttachment(auth: Auth, id: string) {
   if (!isUuid(id)) throw notFound()
   return withUser(auth.userId, async (tx) => {

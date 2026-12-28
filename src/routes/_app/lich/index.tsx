@@ -8,8 +8,15 @@ import { AppointmentForm } from '~/components/lich/AppointmentForm'
 import { DayHeader } from '~/components/lich/DayHeader'
 import { AppointmentRows, DateStrip, DayTimeline, GroupedList, WeekList } from '~/components/lich/views'
 import { Button, Icon, IconButton, Note, ScreenHeader, SegmentedControl } from '~/components/ui'
-import { errorText } from '~/lib/api'
-import { FILTERS, type Filter, useAppointments, useBookingSettings } from '~/lib/appointments'
+import { api, errorText } from '~/lib/api'
+import {
+  FILTERS,
+  type Filter,
+  type ListItem,
+  type Settings,
+  useAppointments,
+  useBookingSettings,
+} from '~/lib/appointments'
 import { useCan } from '~/lib/me'
 import { addDays, formatIsoDate, isIsoDate, startOfWeek, toLocalDate } from '~/lib/time'
 
@@ -22,6 +29,31 @@ export const Route = createFileRoute('/_app/lich/')({
     d: typeof s.d === 'string' && isIsoDate(s.d) ? s.d : undefined,
     loc: FILTERS.some((f) => f.value === s.loc) ? (s.loc as Filter) : undefined,
   }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps }) => {
+    if (typeof window === 'undefined') return
+    const today = toLocalDate(new Date())
+    const view: View = deps.view ?? 'ngay'
+    const date = deps.d ?? today
+    const filter: Filter = deps.loc ?? 'active'
+    const range =
+      view === 'tuan'
+        ? { from: startOfWeek(date), to: addDays(startOfWeek(date), 6) }
+        : view === 'ds'
+          ? { from: date, to: addDays(date, 13) }
+          : { from: date, to: date }
+    const params = { ...range, filter, q: undefined }
+    const qs = new URLSearchParams({ from: range.from, to: range.to, filter })
+    void context.queryClient.prefetchQuery({
+      queryKey: ['appointments', 'list', params],
+      queryFn: () => api<{ items: ListItem[]; settings: Settings }>(`/api/appointments?${qs.toString()}`),
+    })
+    void context.queryClient.prefetchQuery({
+      queryKey: ['booking-settings'],
+      queryFn: () => api<Settings>('/api/booking-settings'),
+      staleTime: 5 * 60_000,
+    })
+  },
   head: () => ({ meta: [{ title: 'Lịch hẹn · LINDY OS' }] }),
   component: SchedulePage,
 })
