@@ -8,6 +8,10 @@ export const NOTIFICATION_TYPES = {
   'appointment.overdue': { label: 'Lịch đã qua giờ chưa đánh dấu', audience: 'appointments.manage_all' },
   // Cọc mùa Tết (module §13 test 31): Nhung, Linh nhận khi có cọc chờ xác nhận
   'deposit.recorded': { label: 'Cọc chờ xác nhận', audience: 'deposits.confirm' },
+  // Nghỉ (S85): Nhung, Linh nhận khi có người xin nghỉ, huỷ nghỉ; người xin nhận kết quả (app.emit_leave_result)
+  'leave.requested': { label: 'Xin nghỉ', audience: 'attendance.approve' },
+  'leave.cancelled': { label: 'Huỷ nghỉ', audience: 'attendance.approve' },
+  'leave.result': { label: 'Kết quả đơn nghỉ của tôi', audience: 'attendance.own' },
   'system.test': { label: 'Thông báo thử', audience: 'appointments.read_branch' },
 } as const
 

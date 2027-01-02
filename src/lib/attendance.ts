@@ -1,6 +1,8 @@
 // Trạng thái ngày công (Đợt 4A; PRD §8, Q28, Q29, Q35). Ngày vắng = nghỉ có phép + nghỉ không phép + ngoài thời gian
 // làm việc. Ngày quán đóng cửa không phải ngày vắng. Ngày chưa duyệt chưa phải ngày vắng (test 23, K20).
 
+import { addDays } from './time'
+
 export type DayStatus = 'out' | 'closed' | 'worked' | 'leave' | 'unexcused' | 'pending' | 'future'
 
 export const DAY_LABEL: Record<DayStatus, string> = {
@@ -39,6 +41,32 @@ export function canDeclareOut(
   lockedUntil: string | null,
 ) {
   return !!d.checkIn && !d.checkOut && d.date < today && (!lockedUntil || d.date > lockedUntil)
+}
+
+/**
+ * Ngày của đơn nghỉ đã duyệt mà người xem huỷ được (S85), cùng luật với DB (app.leave_cancel_days): người nghỉ chỉ huỷ từ
+ * hôm nay, nghỉ theo giờ thì trước giờ bắt đầu; Nhung, Linh huỷ được mọi ngày của tháng chưa khoá lương.
+ */
+export function cancellableDays(l: {
+  status: LeaveStatus
+  fromDate: string
+  toDate: string
+  today: string
+  lockedUntil: string | null
+  started: boolean
+  mine: boolean
+  approver: boolean
+}): string[] {
+  if (l.status !== 'approved' || !(l.mine || l.approver) || (l.started && !l.approver)) return []
+  const out: string[] = []
+  for (let d = l.fromDate; d <= l.toDate; d = addDays(d, 1))
+    if ((l.approver || d >= l.today) && (!l.lockedUntil || d > l.lockedUntil)) out.push(d)
+  return out
+}
+
+/** Huỷ cho người khác, huỷ ngày hoặc giờ đã qua thì cần lý do; tự huỷ ngày sắp tới thì không */
+export function cancelNeedsNote(l: { mine: boolean; today: string; started: boolean }, days: string[]) {
+  return !l.mine || l.started || days.some((d) => d < l.today)
 }
 
 export type LeaveStatus = 'requested' | 'approved' | 'rejected' | 'cancelled'

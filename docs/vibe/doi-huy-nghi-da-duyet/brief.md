@@ -1,6 +1,6 @@
 # Brief: Nhân viên xin đổi / huỷ ngày nghỉ đã duyệt
 
-- Trạng thái: Đã duyệt (12/11/2026)
+- Trạng thái: Đã duyệt (12/11/2026). Phần **huỷ** đã thay bằng S85 (02/01/2027: tự huỷ, không chờ duyệt); phần **đổi ngày** chưa làm
 - Chế độ: Đầy đủ
 - Dự án: LINDY OS (`kupbyn-cyber/lindy`)
 

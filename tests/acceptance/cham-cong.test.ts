@@ -302,8 +302,11 @@ describe('4.6 — đăng ký nghỉ', () => {
     expect(a).toMatchObject({ status: 'approved', decidedByName: 'Nhung' })
     const m = await myMonth(auth('trang'), { branchId: cs5, month: d1.slice(0, 7) })
     expect(m.days.find((d) => d.date === d1)?.status).toBe('leave')
-    // S51: thợ huỷ nghỉ đã duyệt → 403; Nhung huỷ cần lý do
-    expect((await err(actOnLeave(auth('trang'), l.id, 'cancel', { version: a.version }))).status).toBe(403)
+    // S85: thợ không đổi thẳng trạng thái bằng SQL, chỉ qua app.leave_cancel_days (tu-huy-nghi.test.ts); Nhung huỷ cần lý do
+    await expectPgError(
+      withUser(uid('trang'), (tx) => tx`update leave_requests set status = 'cancelled' where id = ${l.id}`),
+      '42501',
+    )
     expect((await err(actOnLeave(auth('nhung'), l.id, 'cancel', { version: a.version }))).status).toBe(422)
   })
 

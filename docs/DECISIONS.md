@@ -370,3 +370,9 @@ Lý do: thang chữ của S80 đúng số mặc định của Apple, nhưng trê
 | Mã | Quyết định |
 |---|---|
 | S84 | **Biểu tượng app nền đen chữ L trắng**, thay nền mận, cho khớp bộ đen trắng (S51). Đường dẫn icon thêm `?v=2` để trình duyệt không dùng bản cũ; đổi hình lần sau thì tăng số này. **File sao lưu không kèm mã xác thực đã băm của trạm in** (S65), migration 0040. Khôi phục từ file sao lưu thì trạm in phải kết nối lại. |
+
+## S85 — Tự huỷ ngày nghỉ (anh Đức duyệt 02/01/2027)
+
+| Mã | Quyết định |
+|---|---|
+| S85 | **Nhân viên tự huỷ ngày nghỉ đã duyệt, có hiệu lực ngay, không chờ duyệt** (nút "Không nghỉ nữa" ở Chấm công; không bắt buộc lý do). Chỉ huỷ được từ hôm nay; đơn nhiều ngày thì chọn ngày, ngày đã nghỉ giữ nguyên; nghỉ theo giờ chỉ tự huỷ trước giờ bắt đầu, vì huỷ sau là mất khoản trừ giờ (S55). **Nhung, Linh huỷ giúp** được mọi ngày của tháng chưa khoá lương, cần lý do. Huỷ xong mà đã vào ca có ảnh thì công tự duyệt (S60); không vào ca thì chờ duyệt như ngày thường. **Thông báo:** Linh, Nhung nhận khi có người xin nghỉ, tự huỷ nghỉ; người xin nhận kết quả duyệt, từ chối, huỷ giúp; màn hình khoá không ghi lý do nghỉ. Thay luật cũ "nghỉ đã duyệt chỉ Nhung, Linh huỷ" (đợt 4A) và phần huỷ trong brief `docs/vibe/doi-huy-nghi-da-duyet/`. **Đổi sang ngày khác** chưa làm: nhân viên huỷ rồi đăng ký lại, ngày mới vẫn cần duyệt. |

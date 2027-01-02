@@ -1,11 +1,14 @@
 // Đăng ký nghỉ (Đợt 4A, bước 4.6; PRD §8, Q27, Q28). Mọi người đăng ký; Nhung, Linh duyệt / từ chối; Nhung, Linh
-// đăng ký cho mình thì duyệt luôn, có audit. Người đăng ký huỷ khi chưa duyệt; nghỉ đã duyệt chỉ Nhung, Linh huỷ (lý do).
+// đăng ký cho mình thì duyệt luôn, có audit. Người đăng ký huỷ được khi chưa duyệt; đơn đã duyệt thì tự huỷ từng ngày từ
+// hôm nay, có hiệu lực ngay; Nhung, Linh huỷ giúp được, có lý do (S85).
 // Trigger leave_guard trong DB kiểm lại cùng luật, trùng ngày, tháng đã khoá.
-import { isIsoDate } from '~/lib/time'
+import { cancelNeedsNote } from '~/lib/attendance'
+import { formatIsoDate, isIsoDate, weekdayShort } from '~/lib/time'
 import type { Auth } from '../auth/context'
 import { hasPerm, requireBranch } from '../auth/context'
-import { withUser } from '../db/client'
+import { type Tx, withUser } from '../db/client'
 import { conflict, forbidden, invalid, notFound } from '../http/errors'
+import { emitEvent, emitLeaveResult } from '../notifications/emit'
 import { LEAVE_SELECT, type LeaveView, leaveView } from './service'
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s)
@@ -41,6 +44,21 @@ export async function staffOff(auth: Auth, input: { branchId?: string; date: str
 }
 
 type Row = Parameters<typeof leaveView>[1]
+
+const LEAVE_URL = '/lich/cham-cong'
+const dayText = (d: string) => `${weekdayShort(d)} ${formatIsoDate(d).slice(0, 5)}`
+/** "T2 05/01", "T2 05/01 đến T4 07/01", "T2 05/01 (13:00–15:00)" */
+function spanText(l: { fromDate: string; toDate: string; startTime: string | null; endTime: string | null }) {
+  const hours = l.startTime ? ` (${l.startTime}–${l.endTime})` : ''
+  return `${dayText(l.fromDate)}${l.toDate !== l.fromDate ? ` đến ${dayText(l.toDate)}` : ''}${hours}`
+}
+/** Ngày huỷ không nhất thiết liền nhau: đủ cả đơn thì ghi khoảng, không thì liệt kê */
+const daysText = (l: Row, days: string[]) =>
+  l.startTime || days.length === 1 + Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000)
+    ? spanText(l)
+    : days.length > 5
+      ? `${days.length} ngày từ ${dayText(days[0]!)}`
+      : days.map(dayText).join(', ')
 
 export async function createLeave(
   auth: Auth,
@@ -99,6 +117,20 @@ export async function createLeave(
         r.reason !== input.reason.trim())
     )
       throw invalid('Mã yêu cầu đã dùng cho đơn nghỉ khác. Tải lại trang.')
+    if (row && r) {
+      const approved = r.status === 'approved'
+      await emitEvent(tx, {
+        branchId: branch.id,
+        type: 'leave.requested',
+        entityType: 'leave_request',
+        entityId: r.id,
+        title: approved ? `${auth.displayName} đăng ký nghỉ` : `${auth.displayName} xin nghỉ, chờ duyệt`,
+        body: `${spanText(r)} · ${r.reason}`,
+        // Màn hình khoá: không ghi lý do nghỉ
+        pushBody: `${auth.displayName} ${approved ? 'đăng ký' : 'xin'} nghỉ ${spanText(r)}.`,
+        url: approved ? LEAVE_URL : `${LEAVE_URL}?tab=duyet`,
+      })
+    }
     return leaveView(auth, r!)
   })
 }
@@ -115,7 +147,7 @@ export async function actOnLeave(
   auth: Auth,
   id: string,
   action: LeaveAction,
-  input: { version: number; note?: string | null },
+  input: { version: number; note?: string | null; days?: string[] },
 ): Promise<LeaveView> {
   if (!isUuid(id)) throw notFound('Không tìm thấy đơn nghỉ.')
   return withUser(auth.userId, async (tx) => {
@@ -128,7 +160,7 @@ export async function actOnLeave(
     if (!v.can[action]) {
       throw forbidden(
         action === 'cancel' && l.status === 'approved'
-          ? 'Ngày nghỉ đã duyệt: chỉ Nhung, Linh huỷ được.'
+          ? 'Ngày nghỉ này không tự huỷ được nữa. Báo Nhung hoặc Linh.'
           : action === 'cancel'
             ? 'Chỉ người đăng ký hoặc Nhung, Linh huỷ được đơn nghỉ.'
             : 'Chỉ Nhung, Linh duyệt ngày nghỉ.',
@@ -138,12 +170,60 @@ export async function actOnLeave(
       throw conflict('Đơn nghỉ vừa được người khác cập nhật. Xem bản mới nhất rồi thao tác lại.', v)
     const note = input.note?.trim() || null
     if (action === 'reject' && !note) throw invalid('Cần ghi lý do từ chối.')
-    if (action === 'cancel' && l.status === 'approved' && !note)
-      throw invalid('Cần ghi lý do huỷ ngày nghỉ đã duyệt.')
+    if (action === 'cancel' && l.status === 'approved') {
+      await cancelApproved(tx, auth, l, v, { days: input.days, note })
+      const [r] = await tx<Row[]>`${LEAVE_SELECT(tx)} where l.id = ${id}`
+      return leaveView(auth, r!)
+    }
     await tx`
       update leave_requests set status = ${target}, decide_note = ${note ?? l.decideNote}
       where id = ${id} and version = ${input.version}`
     const [r] = await tx<Row[]>`${LEAVE_SELECT(tx)} where l.id = ${id}`
+    if (action !== 'cancel') {
+      const result = action === 'approve' ? 'được duyệt' : 'bị từ chối'
+      await emitLeaveResult(tx, {
+        leaveId: id,
+        title: `Đơn nghỉ ${result}`,
+        body: `${spanText(l)}${note ? ` · ${note}` : ''}`,
+        pushBody: `Đơn nghỉ ${spanText(l)} ${result}.`,
+      })
+    }
     return leaveView(auth, r!)
   })
+}
+
+/** Huỷ bớt hoặc huỷ hết ngày của đơn đã duyệt; DB kiểm lại quyền, ngày, tháng khoá (S85). */
+async function cancelApproved(
+  tx: Tx,
+  auth: Auth,
+  l: Row,
+  v: LeaveView,
+  input: { days?: string[]; note: string | null },
+) {
+  const days = input.days ? [...new Set(input.days)].sort() : v.cancelDays
+  if (!days.length) throw invalid('Chọn ngày không nghỉ nữa.')
+  if (days.some((d) => !v.cancelDays.includes(d)))
+    throw invalid('Có ngày không huỷ được: đã qua, đã khoá lương hoặc không nằm trong đơn nghỉ.')
+  if (!input.note && cancelNeedsNote(v, days)) throw invalid('Cần ghi lý do huỷ ngày nghỉ đã duyệt.')
+  await tx`select app.leave_cancel_days(${l.id}::uuid, ${l.version}, ${days}::date[], ${input.note})`
+  const text = daysText(l, days)
+  const note = input.note ? ` · ${input.note}` : ''
+  if (v.mine)
+    await emitEvent(tx, {
+      branchId: l.branchId,
+      type: 'leave.cancelled',
+      entityType: 'leave_request',
+      entityId: l.id,
+      title: `${auth.displayName} không nghỉ nữa`,
+      body: `${text}${note}`,
+      pushBody: `${auth.displayName} không nghỉ ${text} nữa.`,
+      url: LEAVE_URL,
+    })
+  else
+    await emitLeaveResult(tx, {
+      leaveId: l.id,
+      title: `${auth.displayName} đã huỷ ngày nghỉ của bạn`,
+      body: `${text}${note}`,
+      pushBody: `Ngày nghỉ ${text} của bạn đã được huỷ.`,
+    })
 }

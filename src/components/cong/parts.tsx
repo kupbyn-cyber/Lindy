@@ -5,6 +5,8 @@ import { useRef, useState } from 'react'
 import {
   Button,
   ConfirmDialog,
+  cx,
+  Icon,
   IconButton,
   Note,
   SegmentedControl,
@@ -15,7 +17,7 @@ import {
   useToast,
 } from '~/components/ui'
 import { ApiError, api, errorText } from '~/lib/api'
-import { LEAVE_LABEL, LEAVE_TONE } from '~/lib/attendance'
+import { cancelNeedsNote, LEAVE_LABEL, LEAVE_TONE } from '~/lib/attendance'
 import { addDays, addMonths, formatIsoDate, formatYearMonth, weekdayShort } from '~/lib/time'
 import type { LeaveView } from '~/server/attendance/service'
 
@@ -194,25 +196,54 @@ export function LeaveSheet(props: { open: boolean; onClose: () => void; today: s
 
 type Act = 'approve' | 'reject' | 'cancel'
 
-/** Danh sách đơn nghỉ: Duyệt (một chạm), Từ chối và huỷ nghỉ đã duyệt cần lý do. */
+/**
+ * Danh sách đơn nghỉ: Duyệt (một chạm), Từ chối cần lý do. Đơn đã duyệt: người nghỉ bấm Không nghỉ nữa, có hiệu lực ngay,
+ * đơn nhiều ngày thì chọn ngày; Nhung, Linh huỷ giúp cần lý do (S85).
+ */
 export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [act, setAct] = useState<{ a: Act; l: LeaveView } | null>(null)
   const [note, setNote] = useState('')
+  // Ngày chọn huỷ của đơn đã duyệt; mở hộp thì chọn sẵn mọi ngày từ hôm nay
+  const [days, setDays] = useState<string[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  function openCancel(l: LeaveView) {
+    const ahead = l.cancelDays.filter((d) => d >= l.today)
+    setDays(ahead.length ? ahead : l.cancelDays)
+    setNote('')
+    setError(null)
+    setAct({ a: 'cancel', l })
+  }
 
   async function run(a: Act, l: LeaveView) {
     setBusy(l.id)
     setError(null)
     try {
-      await api(`/api/leave/${l.id}/${a}`, { body: { version: l.version, note: note.trim() || null } })
+      await api(`/api/leave/${l.id}/${a}`, {
+        body: {
+          version: l.version,
+          note: note.trim() || null,
+          days: a === 'cancel' && l.status === 'approved' ? days : undefined,
+        },
+      })
       await qc.invalidateQueries({ queryKey: ['attendance'] })
       void qc.invalidateQueries({ queryKey: ['orders', 'overview'] })
       void qc.invalidateQueries({ queryKey: ['payroll'] })
       void qc.invalidateQueries({ queryKey: ['appointments', 'off'] })
-      toast(a === 'approve' ? 'Đã duyệt ngày nghỉ.' : a === 'reject' ? 'Đã từ chối.' : 'Đã huỷ đơn nghỉ.')
+      toast(
+        a === 'approve'
+          ? 'Đã duyệt ngày nghỉ.'
+          : a === 'reject'
+            ? 'Đã từ chối.'
+            : l.status === 'requested'
+              ? 'Đã huỷ đơn nghỉ.'
+              : l.mine
+                ? 'Đã huỷ ngày nghỉ, bạn đi làm như thường.'
+                : `Đã huỷ ngày nghỉ của ${l.name}.`,
+      )
       setAct(null)
       setNote('')
     } catch (e) {
@@ -223,7 +254,8 @@ export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
     }
   }
 
-  const needNote = act && (act.a === 'reject' || act.l.status === 'approved')
+  const undo = act?.a === 'cancel' && act.l.status === 'approved' ? act.l : null
+  const needNote = act && (act.a === 'reject' || (!!undo && cancelNeedsNote(undo, days)))
   return (
     <div className="lo-group">
       {props.items.map((l) => (
@@ -262,8 +294,8 @@ export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
                 </Button>
               ) : null}
               {l.can.cancel ? (
-                <Button variant="quiet" onClick={() => setAct({ a: 'cancel', l })}>
-                  Huỷ
+                <Button variant="quiet" onClick={() => openCancel(l)}>
+                  {l.status === 'requested' ? 'Huỷ' : l.mine ? 'Không nghỉ nữa' : 'Huỷ nghỉ'}
                 </Button>
               ) : null}
             </div>
@@ -273,9 +305,26 @@ export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
       {error && !act ? <Note tone="danger">{error}</Note> : null}
       <ConfirmDialog
         open={!!act}
-        title={act?.a === 'reject' ? 'Từ chối đơn nghỉ?' : 'Huỷ đơn nghỉ?'}
-        confirmLabel={act?.a === 'reject' ? 'Từ chối' : 'Huỷ đơn'}
-        danger
+        title={
+          act?.a === 'reject'
+            ? 'Từ chối đơn nghỉ?'
+            : undo
+              ? undo.mine
+                ? 'Không nghỉ nữa?'
+                : 'Huỷ ngày nghỉ?'
+              : 'Huỷ đơn nghỉ?'
+        }
+        confirmLabel={
+          act?.a === 'reject'
+            ? 'Từ chối'
+            : undo
+              ? undo.mine
+                ? 'Không nghỉ nữa'
+                : 'Huỷ ngày nghỉ'
+              : 'Huỷ đơn'
+        }
+        confirmDisabled={(!!undo && !days.length) || (!!needNote && !note.trim())}
+        danger={!undo?.mine}
         busy={!!busy}
         onConfirm={() => act && void run(act.a, act.l)}
         onCancel={() => {
@@ -286,7 +335,40 @@ export function LeaveList(props: { items: LeaveView[]; showName?: boolean }) {
         {act ? (
           <p className="body m-0 text-ink-muted">
             {act.l.name} · {dateSpan(act.l.fromDate, act.l.toDate)}
+            {act.l.startTime ? ` · ${act.l.startTime}–${act.l.endTime}` : ''}
           </p>
+        ) : null}
+        {undo && undo.cancelDays.length > 1 ? (
+          <fieldset className="m-0 flex flex-col border-0 p-0">
+            <legend className="label p-0 text-ink-muted">
+              {undo.mine ? 'Ngày bạn đi làm lại' : 'Ngày huỷ nghỉ'}
+            </legend>
+            <div className="max-h-[40dvh] overflow-y-auto">
+              {undo.cancelDays.map((d) => {
+                const on = days.includes(d)
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    className="lo-row lo-row-action"
+                    aria-pressed={on}
+                    onClick={() => setDays(on ? days.filter((x) => x !== d) : [...days, d].sort())}
+                  >
+                    <span className={cx('lo-check', on && 'is-on')} aria-hidden="true">
+                      {on ? <Icon name="check" size={16} /> : null}
+                    </span>
+                    <span className="body flex-1">
+                      {weekdayShort(d)} {formatIsoDate(d)}
+                      {d === undo.today ? ' · hôm nay' : ''}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+        ) : null}
+        {undo?.mine ? (
+          <p className="caption m-0 text-ink-muted">Có hiệu lực ngay, app báo cho Linh và Nhung.</p>
         ) : null}
         <TextArea
           label={needNote ? 'Lý do (bắt buộc)' : 'Lý do (không bắt buộc)'}

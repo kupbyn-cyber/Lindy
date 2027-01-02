@@ -33,6 +33,16 @@ export async function emitEvent(tx: Tx, e: EmitInput) {
   return row?.id ?? null
 }
 
+/** Kết quả đơn nghỉ: chỉ người xin nghỉ nhận (S85). DB tự bỏ qua khi người thao tác chính là người nghỉ. */
+export async function emitLeaveResult(
+  tx: Tx,
+  e: { leaveId: string; title: string; body: string; pushBody: string },
+) {
+  if (quietNotifications.getStore()) return
+  await tx`select app.emit_leave_result(${e.leaveId}::uuid, ${e.title.slice(0, 120)}, ${e.body.slice(0, 300)},
+                                        ${e.pushBody.slice(0, 160)})`
+}
+
 /** Dùng trong việc nền (không có người thao tác). Gọi trong withWorker. */
 export async function emitSystemEvent(tx: Tx, e: EmitInput) {
   const audience = NOTIFICATION_TYPES[e.type].audience

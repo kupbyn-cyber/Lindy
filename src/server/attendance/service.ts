@@ -2,7 +2,7 @@
 // Mỗi người 1 ca fulltime mỗi ngày = 1 công. Vào ca / Ra ca: giờ do DB ghi, chỉ chính mình, chỉ hôm nay. Nhung, Linh
 // (attendance.approve) duyệt: đi làm / nghỉ có phép / nghỉ không phép; bổ sung công và đổi quyết định cần lý do.
 // Trạng thái từng ngày tính trong DB (app.attendance_grid): ngày chưa duyệt không phải ngày vắng.
-import { countDays, type DayStatus, type LeaveStatus } from '~/lib/attendance'
+import { cancellableDays, countDays, type DayStatus, type LeaveStatus } from '~/lib/attendance'
 import { addDays, isIsoDate, isYearMonth, monthRange } from '~/lib/time'
 import type { Auth } from '../auth/context'
 import { hasPerm, requireBranch } from '../auth/context'
@@ -103,12 +103,18 @@ type LeaveRow = {
   cancelledByName: string | null
   decideNote: string | null
   version: number
+  today: string
+  lockedUntil: string | null
+  started: boolean
 }
 
 export const LEAVE_SELECT = (tx: Tx) => tx`
   select l.id, l.branch_id, l.user_id, u.display_name as user_name, l.from_date::text, l.to_date::text, to_char(l.start_time, 'HH24:MI') as start_time, to_char(l.end_time, 'HH24:MI') as end_time, l.reason,
          l.status, l.requested_at, ud.display_name as decided_by_name, l.decided_at,
-         uc.display_name as cancelled_by_name, l.decide_note, l.version
+         uc.display_name as cancelled_by_name, l.decide_note, l.version,
+         app.branch_today(l.branch_id)::text as today, app.payroll_locked_until(l.branch_id)::text as locked_until,
+         l.start_time is not null and now() >= (l.from_date + l.start_time) at time zone app.branch_tz(l.branch_id)
+           as started
   from leave_requests l
   left join users u on u.id = l.user_id
   left join users ud on ud.id = l.decided_by
@@ -118,6 +124,7 @@ export function leaveView(auth: Auth, r: LeaveRow) {
   const perms = auth.branches.find((b) => b.id === r.branchId)?.perms ?? []
   const approver = perms.includes('attendance.approve')
   const mine = r.userId === auth.userId
+  const cancelDays = cancellableDays({ ...r, mine, approver })
   const days = Math.round((Date.parse(r.toDate) - Date.parse(r.fromDate)) / 86_400_000) + 1
   return {
     id: r.id,
@@ -143,10 +150,15 @@ export function leaveView(auth: Auth, r: LeaveRow) {
     cancelledByName: r.cancelledByName,
     decideNote: r.decideNote,
     version: r.version,
+    today: r.today,
+    /** Nghỉ theo giờ đã tới giờ bắt đầu: huỷ cần lý do */
+    started: r.started,
+    /** Đơn đã duyệt: những ngày người đang xem huỷ được (S85) */
+    cancelDays,
     can: {
       approve: r.status === 'requested' && approver,
       reject: r.status === 'requested' && approver,
-      cancel: (r.status === 'requested' && (mine || approver)) || (r.status === 'approved' && approver),
+      cancel: (r.status === 'requested' && (mine || approver)) || cancelDays.length > 0,
     },
   }
 }
@@ -244,7 +256,8 @@ export async function myMonth(auth: Auth, input: { branchId?: string; month?: st
     const leaves = await tx<LeaveRow[]>`
       ${LEAVE_SELECT(tx)}
       where l.branch_id = ${branch.id} and l.user_id = ${auth.userId}
-        and (l.status = 'requested' or (l.from_date <= ${m.last}::date and l.to_date >= ${m.first}::date))
+        and (l.status = 'requested' or (l.status = 'approved' and l.to_date >= ${today}::date)
+             or (l.from_date <= ${m.last}::date and l.to_date >= ${m.first}::date))
       order by l.from_date desc
       limit 50`
     return {
@@ -278,6 +291,11 @@ export async function dayBoard(auth: Auth, input: { branchId?: string; date?: st
       where l.branch_id = ${branch.id} and l.status = 'requested'
       order by l.from_date
       limit 100`
+    const upcomingLeaves = await tx<LeaveRow[]>`
+      ${LEAVE_SELECT(tx)}
+      where l.branch_id = ${branch.id} and l.status = 'approved' and l.to_date >= ${today}::date
+      order by l.from_date
+      limit 100`
     const people = rows
       .map((r) => ({
         userId: r.userId,
@@ -294,6 +312,8 @@ export async function dayBoard(auth: Auth, input: { branchId?: string; date?: st
       people,
       checkedInPending: people.filter((p) => p.status === 'pending' && p.checkIn).length,
       pendingLeaves: pendingLeaves.map((l) => leaveView(auth, l)),
+      /** Nghỉ đã duyệt từ hôm nay, để Nhung, Linh huỷ giúp khi người đó không nghỉ nữa (S85) */
+      upcomingLeaves: upcomingLeaves.map((l) => leaveView(auth, l)),
     }
   })
 }

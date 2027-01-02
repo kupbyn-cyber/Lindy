@@ -47,6 +47,8 @@ export const LeaveBody = z.strictObject({
 export const LeaveActionBody = z.strictObject({
   version: z.number().int().min(1),
   note,
+  /** Chỉ dùng khi huỷ đơn đã duyệt: những ngày không nghỉ nữa; bỏ trống = mọi ngày còn huỷ được (S85) */
+  days: z.array(isoDate('Ngày không hợp lệ.')).min(1, 'Chọn ngày không nghỉ nữa.').max(31).optional(),
 })
 
 export const ClosedDaysBody = z.strictObject({

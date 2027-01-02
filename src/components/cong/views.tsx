@@ -279,6 +279,12 @@ export function DayBoardView(props: { date?: string; onDate: (d: string) => void
           <LeaveList items={d.pendingLeaves} showName />
         </section>
       ) : null}
+      {d.upcomingLeaves.length ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="heading m-0">Nghỉ đã duyệt, từ hôm nay</h2>
+          <LeaveList items={d.upcomingLeaves} showName />
+        </section>
+      ) : null}
       {open ? (
         <DecideSheet
           person={open}

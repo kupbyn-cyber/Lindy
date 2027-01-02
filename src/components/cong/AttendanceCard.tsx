@@ -134,6 +134,15 @@ export function AttendanceCard(props: { due?: boolean }) {
               <StatusChip tone={LABEL_TONE.leaveApproved}>Nghỉ đã duyệt</StatusChip>
             ) : null}
           </div>
+          {d.hasLeave && d.status === 'leave' ? (
+            <span className="caption text-ink-muted">
+              Không nghỉ nữa thì huỷ ngày nghỉ ở{' '}
+              <Link to="/lich/cham-cong" search={{ tab: 'toi' }} className="lo-link">
+                Chấm công
+              </Link>
+              , công sẽ tự duyệt khi vào ca có ảnh.
+            </span>
+          ) : null}
           {!d.checkIn && q.data.canCheckIn ? (
             <Button block variant={d.hasLeave ? undefined : 'primary'} onClick={() => setCamera(true)}>
               Vào ca
